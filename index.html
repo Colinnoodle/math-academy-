@@ -1,0 +1,2517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>魔法学院：智慧皇冠大冒险</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'ZCOOL KuaiLe', 'Microsoft YaHei', sans-serif;
+            background-color: #0f172a;
+        }
+        .pixel-grid {
+            background-size: 32px 32px;
+            background-image: linear-gradient(to right, rgba(0,0,0,0.15) 1px, transparent 1px),
+                              linear-gradient(to bottom, rgba(0,0,0,0.15) 1px, transparent 1px);
+        }
+        /* 抖动动画 - 用于受击反馈 */
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        /* 漂浮动画 - 用于伤害飘字 */
+        @keyframes float-up {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-40px); opacity: 0; }
+        }
+        .animate-float-up {
+            animation: float-up 0.8s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-gray-100 flex flex-col justify-between select-none">
+
+    <!-- Header UI -->
+    <header class="bg-violet-800 border-b-4 border-black p-3 text-center shadow-md relative">
+        <div class="absolute left-4 top-1/2 -translate-y-1/2 flex space-x-2">
+            <span class="w-3.5 h-3.5 rounded-full bg-cyan-400 border border-white animate-pulse"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-yellow-400 border border-white"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-pink-400 border border-white"></span>
+        </div>
+        <h1 class="text-2xl md:text-3xl text-white font-bold tracking-widest drop-shadow-[0_2px_0_rgba(0,0,0,1)]">
+            <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> 魔法学院：智慧皇冠大冒险
+        </h1>
+    </header>
+
+    <!-- Main Viewport -->
+    <main class="flex-grow flex items-center justify-center p-3 max-w-5xl mx-auto w-full">
+        <!-- Game Console Box -->
+        <div class="bg-slate-800 border-8 border-black rounded-3xl w-full max-w-4xl shadow-2xl relative overflow-hidden flex flex-col md:flex-row aspect-auto md:h-[550px]">
+            
+            <!-- LEFT AREA: GAME SCREEN (Main Game & Battle Render) -->
+            <div class="flex-grow bg-slate-950 relative h-[380px] md:h-full border-b-4 md:border-b-0 md:border-r-4 border-black flex flex-col overflow-hidden">
+                
+                <!-- SCREEN 1: Welcome / Load -->
+                <div id="screen-welcome" class="absolute inset-0 bg-gradient-to-b from-indigo-900 to-slate-950 flex flex-col items-center justify-center p-6 text-center z-20">
+                    <div class="mb-4">
+                        <div class="w-20 h-20 bg-yellow-500 border-4 border-black rounded-full mx-auto relative flex items-center justify-center animate-bounce shadow-lg">
+                            <span class="text-4xl">👑</span>
+                        </div>
+                    </div>
+                    <h2 class="text-3xl font-black text-yellow-300 drop-shadow-[0_2px_0_#000] mb-2">智慧皇冠大冒险</h2>
+                    <p class="text-xs text-indigo-200 mb-6 max-w-sm">夺回被邪恶魔法师窃走的学院皇冠！在大地图上利用奇妙数学魔法净化森林中混乱的小动物！</p>
+                    
+                    <div class="flex flex-col gap-3 w-full max-w-xs">
+                        <button onclick="startNewGame()" class="bg-emerald-500 hover:bg-emerald-400 text-black font-bold py-2 rounded-xl border-4 border-black active:translate-y-0.5 transition-all shadow-[0_3px_0_#000]">
+                            <i class="fa-solid fa-wand-sparkles mr-1"></i> 开启魔法冒险
+                        </button>
+                        <button onclick="openGuideHandbook()" class="bg-violet-600 hover:bg-violet-500 text-white font-bold py-2 rounded-xl border-4 border-black active:translate-y-0.5 transition-all shadow-[0_3px_0_#000]">
+                            <i class="fa-solid fa-book mr-1"></i> 📖 冒险说明手册
+                        </button>
+                        <button id="btn-load" onclick="loadSavedGame()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-2 rounded-xl border-4 border-black active:translate-y-0.5 transition-all shadow-[0_3px_0_#000] disabled:opacity-50 disabled:pointer-events-none">
+                            <i class="fa-solid fa-book-open mr-1"></i> 继续学院进度
+                        </button>
+                    </div>
+                    <p id="no-save-msg" class="text-xs text-yellow-300 mt-3 italic"></p>
+                </div>
+
+                <!-- SCREEN 2: Character Creation -->
+                <div id="screen-creation" class="absolute inset-0 bg-slate-900 flex flex-col hidden p-4 overflow-y-auto z-20">
+                    <h3 class="text-lg font-bold text-center text-yellow-400 border-b-2 border-slate-700 pb-2 mb-3">
+                        🎒 登记入学魔法档案
+                    </h3>
+                    <div class="space-y-3 max-w-xs mx-auto w-full text-sm flex-grow">
+                        <div>
+                            <label class="block text-xs text-yellow-300 font-bold mb-1">小勇士姓名 (2-6字):</label>
+                            <input type="text" id="input-name" maxlength="6" value="小智" class="w-full bg-slate-800 border-2 border-black text-white px-2 py-1 rounded focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-yellow-300 font-bold mb-1">我的化身:</label>
+                            <div class="flex gap-2">
+                                <button onclick="selectGender('boy')" id="gender-boy" class="flex-1 py-1 bg-blue-600 border-2 border-black text-white font-bold rounded">
+                                    👦 魔法少年
+                                </button>
+                                <button onclick="selectGender('girl')" id="gender-girl" class="flex-1 py-1 bg-pink-600 border-2 border-black text-white font-bold rounded opacity-50">
+                                    👧 魔法少女
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-yellow-300 font-bold mb-1">魔法等级 (对应难度):</label>
+                            <select id="select-grade" class="w-full bg-slate-800 border-2 border-black text-white px-2 py-1 rounded focus:outline-none">
+                                <option value="1">一年级 (10以内加减法)</option>
+                                <option value="2">二年级 (100以内加减、九九乘法)</option>
+                                <option value="3">三年级 (多位数、有余数除法)</option>
+                                <option value="4">四年级 (混合运算、多位乘除)</option>
+                                <option value="5">五年级 (小数加减、解简易方程)</option>
+                                <option value="6">六年级 (分数计算、圆几何求值)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs text-yellow-300 font-bold mb-1">选择首发魔法萌宠伙伴:</label>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button onclick="selectStarter('grass')" id="starter-grass" class="p-1.5 bg-emerald-800 border-2 border-black text-center rounded">
+                                    <div class="text-2xl">🍃</div>
+                                    <div class="text-[10px] font-bold">绿芽术士</div>
+                                </button>
+                                <button onclick="selectStarter('fire')" id="starter-fire" class="p-1.5 bg-orange-800 border-2 border-black text-center rounded opacity-50">
+                                    <div class="text-2xl">🔥</div>
+                                    <div class="text-[10px] font-bold">烈焰灵喵</div>
+                                </button>
+                                <button onclick="selectStarter('water')" id="starter-water" class="p-1.5 bg-blue-800 border-2 border-black text-center rounded opacity-50">
+                                    <div class="text-2xl">💧</div>
+                                    <div class="text-[10px] font-bold">洋流幻豚</div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-auto pt-3 flex gap-2">
+                        <button onclick="showScreen('welcome')" class="bg-gray-600 py-1.5 px-3 rounded font-bold border-2 border-black text-xs">返回</button>
+                        <button onclick="startPlacementTest()" class="flex-1 bg-yellow-500 py-1.5 px-3 rounded text-black font-bold border-2 border-black text-xs">✨ 进行分班测验确定等级</button>
+                        <button onclick="skipPlacementTest()" class="bg-violet-600 py-1.5 px-3 rounded text-white font-bold border-2 border-black text-xs">跳过测验</button>
+                    </div>
+                </div>
+
+                <!-- SCREEN 2.5: Placement Test Screen -->
+                <div id="screen-test" class="absolute inset-0 bg-slate-900 flex flex-col hidden p-4 overflow-y-auto z-20">
+                    <h3 class="text-lg font-bold text-center text-cyan-300 border-b-2 border-slate-700 pb-2 mb-3">
+                        🔮 魔法学院分班测验
+                    </h3>
+                    <div class="max-w-md mx-auto w-full flex-grow flex flex-col justify-between">
+                        <div class="bg-slate-800 border-4 border-black p-4 rounded-xl my-auto shadow-inner text-center">
+                            <div class="text-yellow-400 font-bold mb-2">题目 <span id="test-q-index">1</span> / 6</div>
+                            <p id="test-q-text" class="text-base font-semibold leading-relaxed mb-6 text-white"></p>
+                            
+                            <div id="test-options" class="grid grid-cols-2 gap-3">
+                                <!-- Choices dynamic -->
+                            </div>
+                        </div>
+                        <div class="text-xs text-gray-400 text-center mt-2">
+                            测验通过系统将自动推荐你适合哪个魔法年级难度 (1-6年级)
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SCREEN 3: Map Exploration Canvas -->
+                <div id="screen-adventure" class="absolute inset-0 flex flex-col hidden bg-emerald-950">
+                    <!-- Map Canvas Container -->
+                    <div class="flex-grow relative bg-emerald-900 overflow-hidden flex items-center justify-center">
+                        <canvas id="map-canvas" class="border-4 border-black bg-emerald-800 shadow-md"></canvas>
+                        
+                        <!-- Map Legend overlay -->
+                        <div class="absolute top-2 left-2 bg-black/85 p-2 rounded-xl text-[9px] text-gray-300 border border-slate-700 space-y-1 max-w-[130px] z-10">
+                            <div class="text-yellow-400 font-bold border-b border-slate-700 pb-0.5 mb-1">🗺️ 地图标识说明</div>
+                            <div class="flex items-center"><span class="mr-1">🌲</span> 树木障碍物</div>
+                            <div class="flex items-center"><span class="mr-1">🌿</span> 调皮小动物草丛</div>
+                            <div class="flex items-center text-pink-400 font-semibold"><span class="mr-1">🏥</span> 复原中心 (随机刷新)</div>
+                            <div class="flex items-center text-green-300 font-semibold"><span class="mr-1">🥬</span> 菜市场 (随机刷新)</div>
+                            <div class="flex items-center text-fuchsia-300 font-semibold"><span class="mr-1">👗</span> 服装店 (随机刷新)</div>
+                            <div class="flex items-center text-cyan-300 font-semibold"><span class="mr-1">🔮</span> 道具店 (随机刷新)</div>
+                            <div class="text-yellow-400 font-bold border-t border-slate-700 pt-0.5 mt-1">我的位置: <span id="adventure-coords">2, 2</span></div>
+                        </div>
+
+                        <!-- Touch Control D-Pad (Overlay for mobile playability) -->
+                        <div class="absolute bottom-2 right-2 flex flex-col items-center opacity-80 md:opacity-50 hover:opacity-100 z-10">
+                            <button onclick="movePlayer(0, -1)" class="w-10 h-10 bg-gray-700 text-white font-bold rounded-lg border-2 border-black flex items-center justify-center active:bg-gray-600 mb-1">▲</button>
+                            <div class="flex space-x-1">
+                                <button onclick="movePlayer(-1, 0)" class="w-10 h-10 bg-gray-700 text-white font-bold rounded-lg border-2 border-black flex items-center justify-center active:bg-gray-600">◀</button>
+                                <div class="w-10 h-10 bg-gray-900 border-2 border-black rounded-lg"></div>
+                                <button onclick="movePlayer(1, 0)" class="w-10 h-10 bg-gray-700 text-white font-bold rounded-lg border-2 border-black flex items-center justify-center active:bg-gray-600">▶</button>
+                            </div>
+                            <button onclick="movePlayer(0, 1)" class="w-10 h-10 bg-gray-700 text-white font-bold rounded-lg border-2 border-black flex items-center justify-center active:bg-gray-600 mt-1">▼</button>
+                        </div>
+
+                        <!-- IMMERSIVE STORY OVERLAY DIALOGUE -->
+                        <div id="story-overlay" class="absolute inset-0 bg-black/85 flex flex-col justify-end p-4 hidden z-30">
+                            <div class="bg-slate-900 border-4 border-yellow-400 rounded-2xl p-4 text-white relative">
+                                <!-- Sage Avatar -->
+                                <div class="absolute -top-14 left-4 flex items-center space-x-2">
+                                    <span class="text-4xl bg-slate-800 p-1.5 rounded-full border-2 border-yellow-400">🧙‍♂️</span>
+                                    <span class="bg-yellow-400 text-black font-bold px-2 py-0.5 rounded text-xs">智慧院长</span>
+                                </div>
+                                <div class="mt-4 min-h-[60px] text-xs leading-relaxed text-slate-100 font-medium" id="story-text">
+                                    ...
+                                </div>
+                                <div class="text-right mt-2">
+                                    <button onclick="nextStoryStep()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-1 px-4 rounded border-2 border-black text-xs active:translate-y-0.5 transition-all">
+                                        继续听讲
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Adventure Bottom Quick HUD -->
+                    <div class="bg-slate-900 border-t-4 border-black p-2 flex justify-between items-center text-xs">
+                        <div class="flex items-center space-x-1.5">
+                            <span id="adventure-pbadge">👦</span>
+                            <span id="adventure-pname" class="font-bold text-yellow-400">小智</span>
+                            <span id="adventure-pgrade" class="bg-slate-700 px-1.5 py-0.5 rounded border border-slate-600 text-[9px]">1 年级</span>
+                        </div>
+                        <div class="flex space-x-1.5">
+                            <button onclick="saveGame(true)" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-2.5 py-1 rounded border border-black"><i class="fa-solid fa-save mr-1"></i>存档</button>
+                            <button onclick="openPartyMenu()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-2.5 py-1 rounded border border-black"><i class="fa-solid fa-list mr-1"></i>我的伙伴 (<span id="hud-party-count">1</span>)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SCREEN 4: Battle HUD -->
+                <div id="screen-battle" class="absolute inset-0 bg-gradient-to-b from-sky-200 to-emerald-100 flex flex-col hidden p-3 text-black z-10">
+                    <!-- Enemy Stats -->
+                    <div class="flex justify-between items-start">
+                        <div class="bg-white/95 border-3 border-black p-1.5 rounded-lg w-[55%] shadow text-xs">
+                            <div class="flex justify-between font-bold">
+                                <span id="enemy-name">调皮小鸟</span>
+                                <span class="text-red-700">Lv.<span id="enemy-level">1</span></span>
+                            </div>
+                            <div class="w-full bg-gray-300 border border-black h-2 rounded overflow-hidden my-1">
+                                <div id="enemy-hp-bar" class="bg-green-500 h-full transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                            <div class="text-right text-[9px] font-bold text-gray-600" id="enemy-hp-text">狂躁度: 100%</div>
+                        </div>
+                        <div class="w-[35%] flex justify-center items-center relative h-16">
+                            <span id="enemy-sprite" class="text-5xl transition-all transform scale-x-[-1] select-none">👾</span>
+                            <div id="damage-enemy" class="absolute hidden text-red-600 font-black text-xl -top-2 animate-float-up"></div>
+                        </div>
+                    </div>
+
+                    <!-- Player Active Stats -->
+                    <div class="flex justify-between items-end mt-4">
+                        <div class="w-[35%] flex justify-center items-center relative h-16">
+                            <span id="player-sprite" class="text-5xl transition-all select-none">🍃</span>
+                            <div id="damage-player" class="absolute hidden text-red-600 font-black text-xl -top-2 animate-float-up"></div>
+                        </div>
+                        <div class="bg-white/95 border-3 border-black p-1.5 rounded-lg w-[55%] shadow text-xs">
+                            <div class="flex justify-between font-bold">
+                                <span id="battle-poke-name">绿芽术士</span>
+                                <span class="text-blue-700">Lv.<span id="battle-poke-level">1</span></span>
+                            </div>
+                            <div class="w-full bg-gray-300 border border-black h-2 rounded overflow-hidden my-1">
+                                <div id="player-hp-bar" class="bg-green-500 h-full transition-all duration-300" style="width: 100%"></div>
+                            </div>
+                            <div class="flex justify-between text-[9px] font-bold text-gray-600">
+                                <span id="battle-poke-type">属性: 草</span>
+                                <span id="player-hp-text">100/100</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- HUD Text Log & Commands Split -->
+                    <div class="border-3 border-black flex flex-col bg-stone-100 h-28 rounded-lg overflow-hidden mt-auto">
+                        <!-- Standard Battle State HUD -->
+                        <div id="battle-hud-default" class="flex h-full">
+                            <div id="battle-log-container" class="w-1/2 p-2 text-[11px] overflow-y-auto border-r-2 border-black bg-stone-50 leading-relaxed font-bold">
+                                <div id="battle-log">开始用算术能量净化小萌宠吧！</div>
+                            </div>
+                            <div class="w-1/2 grid grid-cols-2 p-1 gap-1 bg-gray-300">
+                                <button id="btn-combat-attack" onclick="triggerBattleAction('attack')" class="bg-orange-500 hover:bg-orange-400 text-white font-bold rounded border border-black text-[10px] flex flex-col justify-center items-center py-0.5">
+                                    ⚡ 魔法净化
+                                </button>
+                                <button id="btn-combat-item" onclick="openBattleItemBag()" class="bg-amber-500 hover:bg-amber-400 text-black font-bold rounded border border-black text-[10px] flex flex-col justify-center items-center py-0.5">
+                                    🎒 学院道具
+                                </button>
+                                <button id="btn-combat-catch" onclick="triggerBattleAction('catch')" class="bg-red-500 hover:bg-red-400 text-white font-bold rounded border border-black text-[10px] flex flex-col justify-center items-center py-0.5">
+                                    🔴 友情收服
+                                </button>
+                                <button onclick="openPartyMenu()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded border border-black text-[10px] flex flex-col justify-center items-center py-0.5">
+                                    💼 换守护兽
+                                </button>
+                                <button id="btn-combat-flee" onclick="fleeBattle()" class="bg-slate-400 hover:bg-slate-300 text-black font-bold rounded border border-black text-[10px] flex flex-col justify-center items-center py-0.5">
+                                    🏃 撤退躲开
+                                </button>
+                                <button onclick="saveGame(true)" class="bg-blue-500 hover:bg-blue-400 text-white font-bold rounded border border-black text-[10px] flex flex-col justify-center items-center py-0.5">
+                                    💾 快速存档
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Battle Item Bag Panel -->
+                        <div id="battle-hud-items" class="hidden h-full flex flex-col bg-slate-900 text-white p-2">
+                            <div class="flex justify-between items-center text-xs font-bold border-b border-slate-700 pb-1 mb-1 text-yellow-400">
+                                <span>🎒 战斗快捷道具背包</span>
+                                <button onclick="closeBattleItemBag()" class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px] border border-black">返回</button>
+                            </div>
+                            <div id="battle-items-list" class="grid grid-cols-2 gap-1 overflow-y-auto flex-grow text-[10px]">
+                                <!-- Owned items loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Math Challenge Dialog Panel -->
+                        <div id="battle-hud-math" class="hidden h-full flex flex-col bg-indigo-950 text-white p-2 justify-between">
+                            <div class="text-center font-bold text-xs text-yellow-300">
+                                🧠 输入正确答案发出净化射线：<span id="math-question" class="text-sm px-1.5 py-0.5 bg-indigo-900 border border-indigo-700 rounded text-white ml-1 font-mono"></span>
+                            </div>
+                            <div id="math-options" class="grid grid-cols-2 gap-1.5 mt-1">
+                                <!-- Option buttons loaded here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT AREA: PARTY STATUS PANEL & INVENTORY (Persistent Info) -->
+            <div class="w-full md:w-80 bg-slate-900 p-4 flex flex-col h-auto md:h-full justify-between">
+                <div>
+                    <!-- NEW QUEST BOARD (任务面板) -->
+                    <div class="bg-slate-800 border-2 border-yellow-400 rounded-xl p-2.5 mb-3 shadow text-xs">
+                        <h4 class="text-yellow-400 font-black text-center text-xs tracking-wider border-b border-yellow-500/30 pb-1.5 mb-2 flex justify-between items-center">
+                            <span>📜 魔法主线任务</span>
+                            <span id="quest-chapter-badge" class="bg-yellow-400 text-black px-1.5 py-0.5 rounded-md font-bold scale-90">第一章</span>
+                        </h4>
+                        <div class="space-y-1">
+                            <div class="font-bold text-slate-100 flex justify-between">
+                                <span>当前任务:</span>
+                                <span id="quest-title-text" class="text-yellow-300 font-extrabold">森林的警报</span>
+                            </div>
+                            <div class="text-slate-300 leading-relaxed font-semibold text-[10px]">
+                                目标: <span id="quest-desc-text" class="text-slate-100 font-normal">在野外草丛里净化安抚3只调皮小动物。</span>
+                            </div>
+                            <div class="mt-2 bg-slate-900 border border-slate-700 rounded-lg p-1.5 flex justify-between items-center">
+                                <span class="text-[10px] text-yellow-400 font-black uppercase">任务进度</span>
+                                <span id="quest-progress-counter" class="text-yellow-300 font-mono font-bold">0 / 3</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h3 class="text-sm font-bold text-yellow-400 border-b-2 border-slate-700 pb-1.5 mb-2 flex justify-between items-center">
+                        <span>🎒 精灵伙伴 (最多6只)</span>
+                        <span class="text-[10px] text-gray-400">点击小图标调换首发</span>
+                    </h3>
+                    
+                    <!-- Party List Container -->
+                    <div id="party-list" class="space-y-2 overflow-y-auto max-h-[110px] md:max-h-[140px] pr-1">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Global actions -->
+                <div class="border-t border-slate-800 pt-2 mt-2">
+                    <div class="bg-slate-950 p-2 rounded-lg border border-slate-700 mb-2 space-y-1 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span>🪙 我的智慧币:</span>
+                            <span class="text-yellow-400 font-black text-sm" id="hud-coins">50</span>
+                        </div>
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>我的装扮:</span>
+                            <span id="hud-skin-name" class="text-slate-200">👦 默认少年</span>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center text-xs text-gray-400 mb-2 border-b border-slate-800 pb-1.5">
+                        <span>魔法等级: <span id="panel-difficulty-text" class="text-yellow-400 font-bold">一年级</span></span>
+                        <span>安抚萌宠: <span id="panel-wins-count" class="text-green-400 font-bold">0</span> 只</span>
+                    </div>
+                    <div class="space-y-2">
+                        <button onclick="openNotebook()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-2 rounded-xl text-xs font-bold border border-black flex items-center justify-center shadow-md active:translate-y-0.5 transition-all">
+                            <i class="fa-solid fa-book mr-1.5"></i> 📓 魔法错题本 (<span id="hud-wrong-count">0</span>)
+                        </button>
+                        <button onclick="resetData()" class="w-full bg-red-800 hover:bg-red-700 text-white py-1.5 rounded-xl text-xs font-bold border border-black flex items-center justify-center">
+                            <i class="fa-solid fa-trash-can mr-1"></i>重置冒险
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- WRONG QUESTIONS NOTEBOOK MODAL (魔法错题本弹窗) -->
+    <div id="notebook-modal" class="fixed inset-0 bg-black/70 z-40 flex items-center justify-center hidden p-4">
+        <div class="bg-[#fcf8f2] border-8 border-[#5c4033] rounded-3xl p-5 max-w-lg w-full text-slate-800 shadow-2xl flex flex-col h-[450px] justify-between relative">
+            <!-- Book Spine Effect left decoration -->
+            <div class="absolute left-0 top-0 bottom-0 w-4 bg-[#4a3329] rounded-l-2xl opacity-80 border-r border-[#8a5d3b]"></div>
+
+            <div class="pl-4 flex justify-between items-center border-b-2 border-amber-900 pb-2">
+                <h3 class="text-lg font-black text-amber-900 flex items-center">
+                    <i class="fa-solid fa-book-open mr-2"></i> 📓 魔法错题本
+                </h3>
+                <div class="flex items-center space-x-2">
+                    <span class="text-xs bg-amber-200 px-3 py-1 rounded-full border border-amber-400 text-amber-900 font-bold">
+                        未掌握: <span id="notebook-wrong-count">0</span> 道
+                    </span>
+                    <button onclick="closeNotebook()" class="text-amber-900 hover:text-red-700 transition-colors"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+            </div>
+
+            <!-- List / Challenge Area -->
+            <div class="pl-4 flex-grow overflow-y-auto pr-1 my-3 space-y-3" id="notebook-content-container">
+                <!-- Dynamically generated list of wrong questions or focus challenge -->
+            </div>
+
+            <div class="pl-4 border-t border-amber-900/30 pt-2 flex justify-between items-center text-[10px] text-slate-500">
+                <span>提示: 点击“重新净化”重新答题，答对后该错题会自动清除！</span>
+                <button onclick="closeNotebook()" class="bg-amber-950 hover:bg-amber-800 text-white font-bold py-1 px-5 rounded-lg border-2 border-black text-xs">
+                    合上书本
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GUIDE HANDBOOK MODAL (冒险手册大弹窗) -->
+    <div id="guide-modal" class="fixed inset-0 bg-black/75 z-40 flex items-center justify-center hidden p-4">
+        <div class="bg-[#fefaf4] border-8 border-violet-950 rounded-3xl p-5 max-w-lg w-full text-slate-800 shadow-2xl flex flex-col h-[450px] justify-between relative animate-shake">
+            <!-- Left decorative binder rings for a notebook feel -->
+            <div class="absolute left-0 top-0 bottom-0 w-5 bg-violet-950/20 rounded-l-2xl border-r border-violet-900/40"></div>
+
+            <div class="pl-4 flex justify-between items-center border-b-2 border-violet-900 pb-2">
+                <h3 class="text-lg font-black text-violet-950 flex items-center">
+                    <i class="fa-solid fa-book mr-2 text-violet-800"></i> 📖 魔法冒险手册
+                </h3>
+                <button onclick="closeGuideHandbook()" class="text-violet-950 hover:text-red-700 transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Tab Buttons inside Guide -->
+            <div class="pl-4 flex space-x-1 my-2">
+                <button id="guide-tab-story" onclick="switchGuideTab('story')" class="bg-violet-900 text-white font-bold py-1 px-2.5 rounded-lg text-[10px] border border-black">📜 故事背景</button>
+                <button id="guide-tab-gameplay" onclick="switchGuideTab('gameplay')" class="bg-slate-200 text-slate-700 font-bold py-1 px-2.5 rounded-lg text-[10px] border border-slate-300">🎮 核心玩法</button>
+                <button id="guide-tab-notebook" onclick="switchGuideTab('notebook')" class="bg-slate-200 text-slate-700 font-bold py-1 px-2.5 rounded-lg text-[10px] border border-slate-300">📓 错题本</button>
+                <button id="guide-tab-shops" onclick="switchGuideTab('shops')" class="bg-slate-200 text-slate-700 font-bold py-1 px-2.5 rounded-lg text-[10px] border border-slate-300">🛍️ 随机商铺</button>
+                <button id="guide-tab-help" onclick="switchGuideTab('help')" class="bg-slate-200 text-slate-700 font-bold py-1 px-2.5 rounded-lg text-[10px] border border-slate-300">💡 学习秘籍</button>
+            </div>
+
+            <!-- Guide Scroll Area -->
+            <div class="pl-4 flex-grow overflow-y-auto pr-1 my-2 text-xs leading-relaxed text-slate-700" id="guide-content-container">
+                <!-- Dynamically populated handbook content -->
+            </div>
+
+            <div class="pl-4 border-t border-slate-300 pt-2 flex justify-between items-center text-[10px] text-slate-500">
+                <span>提示: 点击右上角 X 或者下方按钮完成阅读并返回。</span>
+                <button onclick="closeGuideHandbook()" class="bg-violet-800 hover:bg-violet-700 text-white font-bold py-1 px-5 rounded-lg border-2 border-black text-[11px]">
+                    我知道了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SHOP MODAL -->
+    <div id="shop-modal" class="fixed inset-0 bg-black/70 z-40 flex items-center justify-center hidden p-4">
+        <div class="bg-slate-800 border-4 border-yellow-400 rounded-3xl p-5 max-w-lg w-full text-white shadow-2xl flex flex-col h-[420px] justify-between">
+            <div class="flex justify-between items-center border-b-2 border-slate-700 pb-2">
+                <h3 class="text-lg font-black text-yellow-400 flex items-center" id="shop-header-title">
+                    <i class="fa-solid fa-store mr-2"></i> 实体商店
+                </h3>
+                <div class="flex items-center space-x-4">
+                    <span class="text-xs bg-slate-900 px-3 py-1 rounded-full border border-yellow-500 text-yellow-400 font-bold">
+                        🪙智慧币: <span id="shop-coins-text">0</span>
+                    </span>
+                    <button onclick="closeMarket()" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+                </div>
+            </div>
+
+            <!-- Shop Items Scroll Area -->
+            <div class="flex-grow overflow-y-auto pr-1 my-3 space-y-2" id="shop-items-container">
+                <!-- 动态按商店类型生成 -->
+            </div>
+
+            <div class="border-t border-slate-700 pt-2 flex justify-between items-center">
+                <span class="text-[10px] text-slate-400" id="shop-tip-text">离开时别忘了检查背包中的宝贝哦！</span>
+                <button onclick="closeMarket()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-1 px-5 rounded-lg border-2 border-black text-xs">
+                    完成购物并返回地图
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Footer Stats / Guide -->
+    <footer class="bg-gray-900 border-t-4 border-black p-3 text-center text-[11px] text-gray-500">
+        <div class="max-w-4xl mx-auto flex flex-col md:flex-row justify-between items-center gap-2">
+            <div>
+                <p>💡 <span class="font-bold text-gray-400">大世界奇遇：</span>全地图所有复原中心🏥、菜市场🥬、服装店👗和道具店🔮均会随机刷新在路边！每次走动小动物们也可能重新刷新哦！</p>
+            </div>
+            <div>
+                <span>版本号: v4.2-魔法大地图冒险说明版</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Custom Modal Alerts -->
+    <div id="custom-alert" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-slate-800 border-4 border-black rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 id="alert-title" class="text-lg font-bold border-b-2 border-slate-700 pb-1.5 mb-3 text-yellow-400">提示</h3>
+            <p id="alert-msg" class="text-sm font-semibold mb-5 text-slate-300 leading-relaxed"></p>
+            <div class="text-right">
+                <button onclick="closeAlert()" class="bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-1.5 px-5 rounded border-2 border-black text-xs active:translate-y-0.5 transition-all">
+                    我知道了
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modals -->
+    <div id="custom-confirm" class="fixed inset-0 bg-black/70 z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-slate-800 border-4 border-black rounded-2xl p-5 max-w-sm w-full text-white shadow-2xl">
+            <h3 id="confirm-title" class="text-lg font-bold border-b-2 border-slate-700 pb-1.5 mb-3 text-red-500">确认</h3>
+            <p id="confirm-msg" class="text-sm font-semibold mb-5 text-slate-300 leading-relaxed"></p>
+            <div class="flex justify-end space-x-3">
+                <button onclick="closeConfirm(false)" class="bg-gray-600 hover:bg-gray-500 text-white font-bold py-1.5 px-4 rounded border-2 border-black text-xs">
+                    算了吧
+                </button>
+                <button onclick="closeConfirm(true)" class="bg-red-500 hover:bg-red-400 text-white font-bold py-1.5 px-4 rounded border-2 border-black text-xs">
+                    确定执行
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script Block -->
+    <script>
+        // --- WEB AUDIO API CLASS FOR RETRO GAME SOUNDS ---
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            play(type) {
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                switch (type) {
+                    case 'click':
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(500, now);
+                        gain.gain.setValueAtTime(0.08, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                        osc.start(now);
+                        osc.stop(now + 0.08);
+                        break;
+                    case 'cash': 
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(1500, now);
+                        osc.frequency.setValueAtTime(1800, now + 0.05);
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                        osc.start(now);
+                        osc.stop(now + 0.25);
+                        break;
+                    case 'correct':
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(523.25, now); 
+                        osc.frequency.setValueAtTime(659.25, now + 0.08); 
+                        osc.frequency.setValueAtTime(783.99, now + 0.16); 
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                        osc.start(now);
+                        osc.stop(now + 0.35);
+                        break;
+                    case 'wrong':
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(180, now);
+                        osc.frequency.linearRampToValueAtTime(100, now + 0.25);
+                        gain.gain.setValueAtTime(0.12, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                        osc.start(now);
+                        osc.stop(now + 0.25);
+                        break;
+                    case 'hit':
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(250, now);
+                        osc.frequency.exponentialRampToValueAtTime(40, now + 0.15);
+                        gain.gain.setValueAtTime(0.15, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                        osc.start(now);
+                        osc.stop(now + 0.18);
+                        break;
+                    case 'catch':
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(300, now);
+                        osc.frequency.exponentialRampToValueAtTime(1200, now + 0.4);
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                        osc.start(now);
+                        osc.stop(now + 0.45);
+                        break;
+                    case 'victory':
+                        const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50];
+                        notes.forEach((freq, idx) => {
+                            const noteOsc = this.ctx.createOscillator();
+                            const noteGain = this.ctx.createGain();
+                            noteOsc.connect(noteGain);
+                            noteGain.connect(this.ctx.destination);
+                            noteOsc.type = 'triangle';
+                            noteOsc.frequency.setValueAtTime(freq, now + idx * 0.1);
+                            noteGain.gain.setValueAtTime(0.08, now + idx * 0.1);
+                            noteGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.1 + 0.18);
+                            noteOsc.start(now + idx * 0.1);
+                            noteOsc.stop(now + idx * 0.1 + 0.2);
+                        });
+                        break;
+                    case 'defeat':
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(400, now);
+                        osc.frequency.linearRampToValueAtTime(150, now + 0.6);
+                        gain.gain.setValueAtTime(0.1, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+                        osc.start(now);
+                        osc.stop(now + 0.6);
+                        break;
+                    case 'levelUp':
+                        const scale = [523.25, 659.25, 783.99, 1046.50, 1318.51];
+                        scale.forEach((freq, idx) => {
+                            const sOsc = this.ctx.createOscillator();
+                            const sGain = this.ctx.createGain();
+                            sOsc.connect(sGain);
+                            sGain.connect(this.ctx.destination);
+                            sOsc.type = 'sine';
+                            sOsc.frequency.setValueAtTime(freq, now + idx * 0.08);
+                            sGain.gain.setValueAtTime(0.07, now + idx * 0.08);
+                            sGain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.15);
+                            sOsc.start(now + idx * 0.08);
+                            sOsc.stop(now + idx * 0.08 + 0.18);
+                        });
+                        break;
+                }
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        // --- GAME MAP CONFIG ---
+        const TILE_SIZE = 32; 
+        const MAP_COLS = 28;
+        const MAP_ROWS = 20;
+        const VIEWPORT_COLS = 13;
+        const VIEWPORT_ROWS = 10;
+
+        // Base Map Structure:
+        // 0 = Walkable road, 1 = Grass (Encounter) 🌿, 2 = Tree/Wall (Obstacle) 🌲, 
+        // 3 = Recovery Center 🏥, 4 = Vegetable Market 🥬, 5 = Clothing Store 👗, 6 = Item Shop 🔮
+        let mapData = [
+            [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2],
+            [2,3,0,4,2,2,2,2,0,0,0,0,0,0,1,1,1,1,1,0,0,2,2,2,2,3,4,2], 
+            [2,0,0,0,2,2,2,2,0,2,2,2,2,0,1,1,1,1,1,0,0,2,2,2,2,0,0,2], 
+            [2,0,2,0,0,0,0,0,0,2,2,2,2,0,2,2,1,2,2,0,0,0,0,0,0,0,0,2],
+            [2,0,2,2,2,2,2,2,0,2,2,3,2,0,2,2,1,2,2,2,2,2,2,0,2,2,0,2],
+            [2,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,2,0,2,2,0,2],
+            [2,1,1,1,1,1,1,0,2,2,2,2,2,2,2,0,1,0,2,2,2,0,2,0,0,0,0,2],
+            [2,0,0,1,1,1,1,0,2,2,2,2,2,2,2,0,1,0,2,2,2,0,2,2,2,2,0,2],
+            [2,3,0,1,1,1,1,0,0,0,0,1,1,1,0,0,1,0,0,0,2,0,0,0,0,2,0,2],
+            [2,2,2,2,2,2,2,2,2,2,0,1,1,1,0,2,2,2,2,0,2,2,2,2,0,2,0,2],
+            [2,0,0,0,0,0,0,0,0,2,0,1,1,1,0,2,2,2,2,0,2,2,2,2,0,2,0,2],
+            [2,0,1,1,1,1,1,1,0,2,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,2,0,2], 
+            [2,0,1,1,1,1,1,1,0,2,2,2,2,2,2,2,0,2,2,2,2,2,2,2,2,2,0,2],
+            [2,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,2,2,2,2,2,2,2,2,2,0,2],
+            [2,0,2,2,2,2,2,2,2,2,2,2,2,2,2,2,0,2,1,1,1,1,1,2,3,0,0,2],
+            [2,0,2,3,4,0,0,0,0,0,0,0,0,0,0,2,0,2,1,1,1,1,1,2,0,0,0,2], 
+            [2,0,2,2,2,2,2,2,0,2,2,2,2,2,0,2,0,2,1,1,1,1,1,2,2,2,0,2],
+            [2,0,0,0,0,0,0,2,0,2,1,1,1,2,0,0,0,2,2,2,0,2,2,2,2,2,0,2],
+            [2,3,4,0,0,0,0,0,0,2,1,1,1,2,0,0,0,0,0,0,0,0,0,0,0,0,3,2], 
+            [2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2,2]
+        ];
+
+        // --- GAME STATE ---
+        let gameState = {
+            player: {
+                name: "小智",
+                gender: "boy",
+                skin: "👦",          
+                skinName: "默认少年", 
+                grade: 1,
+                wins: 0,
+                coins: 50,         
+                mapX: 2,           
+                mapY: 2            
+            },
+            party: [],             
+            box: [],               
+            storyStep: 0,          
+            currentChapter: 1,     
+            questProgress: 0,      
+            isGameBeaten: false,
+            inventory: {           
+                apple: 2,          
+                banana: 0,         
+                strawberry: 0,     
+                booster: 1,        
+                perfume: 1         
+            },
+            unlockedSkins: ["👦", "👧"],
+            wrongQuestions: [] // 魔法错题本数据集
+        };
+
+        // Placement Test Session State
+        let testSession = {
+            currentIndex: 0,
+            correctCount: 0,
+            questions: [
+                {
+                    q: "【一年级测验】魔法学校有5排发光草，每排种了4棵，一共有多少棵发光草？",
+                    opts: [15, 18, 20, 24],
+                    ans: 20
+                },
+                {
+                    q: "【二年级测验】小萌宠采摘了30个爱心浆果，分给松鼠一半后，自己又吃了3个，还剩几个浆果？",
+                    opts: [10, 12, 15, 18],
+                    ans: 12
+                },
+                {
+                    q: "【三年级测验】小精灵调配魔法药水。A药水与B药水的比例是3:2。如果放了9毫升A药水，需要多少毫升B药水？",
+                    opts: [4, 5, 6, 8],
+                    ans: 6
+                },
+                {
+                    q: "【四年级测验】小法师有3箱能量石，每箱12个。制作法阵消耗了8个，还剩多少个能量石？",
+                    opts: [26, 28, 30, 32],
+                    ans: 28
+                },
+                {
+                    q: "【五年级测验】魔法天平两端保持平衡。左端放有x克魔法药剂和一个15克砝码，右端是一个40克的砝码。求药剂重x克？",
+                    opts: [15, 20, 25, 30],
+                    ans: 25
+                },
+                {
+                    q: "【六年级测验】小萌宠摘了24个魔法红苹果，送给小鹿伙伴 1/3 之后，自己还留着几个苹果？",
+                    opts: [8, 12, 16, 18],
+                    ans: 16
+                }
+            ]
+        };
+
+        // Battle state temporary variables
+        let tempDamageBoost = false;
+        let tempCatchBoost = false;
+
+        // Wild template stats - ALL BRAND NEW ORIGINAL CREATURES
+        const wildTemplates = [
+            { name: "歌唱小鸟", icon: "🐦", type: "普通", baseHp: 45, attackName: "旋律音波" },
+            { name: "泥巴地鼠", icon: "🐹", type: "土", baseHp: 50, attackName: "泥沙泼洒" },
+            { name: "画圆仙子", icon: "🧚‍♀️", type: "几何", baseHp: 48, attackName: "圆圈魔法" },
+            { name: "坚硬巨蟹", icon: "🦀", type: "数论", baseHp: 52, attackName: "夹击算术" },
+            { name: "七彩幻蝶", icon: "🦋", type: "神秘", baseHp: 44, attackName: "彩色磷粉" },
+            { name: "等式冰熊", icon: "🐻", type: "冰", baseHp: 55, attackName: "等号冰封" }
+        ];
+
+        // Skin databases
+        const skinsCatalog = [
+            { icon: "👦", name: "默认少年", cost: 0, desc: "朝气蓬勃的新手学徒。" },
+            { icon: "👧", name: "默认少女", cost: 0, desc: "聪明伶俐的魔法学者。" },
+            { icon: "🤠", name: "丛林牛仔", cost: 50, desc: "喜爱在魔法世界荒野探险的牛仔装扮。" },
+            { icon: "🧙", name: "算术术士", cost: 100, desc: "将魔法奥秘与心算完美融合的术士法袍。" },
+            { icon: "🥷", name: "几何忍者", cost: 150, desc: "身手敏捷、精通图形手里剑的忍者服装。" },
+            { icon: "👑", name: "智慧勇士", cost: 300, desc: "头戴学院智慧皇冠的最终救世主装扮。" }
+        ];
+
+        // Global battle session variable
+        let activeEnemy = null;
+        let currentQuestion = null;
+        let battleActionType = null; 
+        let isMoving = false;
+        const SAVE_KEY = "math_pokemon_rpg_save_v4_test_story";
+
+        // Shop state tab (skins, items, market)
+        let currentShopTab = 'skins';
+
+        // Custom Confirm Dialog Callback Manager
+        let confirmCallback = null;
+
+        // Story Dialogue Script Array
+        let storyLines = [];
+
+        // Track wrong question being actively challenged
+        let activeChallengeIndex = null;
+
+        // Canvas setups
+        let canvas = document.getElementById('map-canvas');
+        let ctx = canvas.getContext('2d');
+        canvas.width = VIEWPORT_COLS * TILE_SIZE;
+        canvas.height = VIEWPORT_ROWS * TILE_SIZE;
+
+        // On load
+        window.onload = function() {
+            checkSaveData();
+            setupKeyboardControls();
+        };
+
+        // --- SYSTEM ALERTS & CONFIRMS ---
+        function showAlert(title, msg) {
+            sound.play('click');
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-msg').innerText = msg;
+            document.getElementById('custom-alert').classList.remove('hidden');
+        }
+        
+        function closeAlert() {
+            sound.play('click');
+            document.getElementById('custom-alert').classList.add('hidden');
+        }
+
+        function showConfirm(title, msg, callback) {
+            sound.play('click');
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-msg').innerText = msg;
+            document.getElementById('custom-confirm').classList.remove('hidden');
+            confirmCallback = callback;
+        }
+
+        // --- HELPER FUNCTION: HEAL ALL POKEMON (Root Level implementation fixed) ---
+        function healAllPokemon() {
+            gameState.party.forEach(poke => {
+                poke.hp = poke.maxHp;
+            });
+            sound.play('levelUp');
+            saveGame();
+            showAlert("🏥 状态恢复啦", "复原中心的治愈光芒笼罩了全身，所有精灵伙伴瞬间恢复满血！");
+            updatePartyPanel();
+        }
+
+        function closeConfirm(result) {
+            sound.play('click');
+            document.getElementById('custom-confirm').classList.add('hidden');
+            if (confirmCallback) {
+                confirmCallback(result);
+                confirmCallback = null;
+            }
+        }
+
+        // --- LOCAL STORAGE ---
+        function checkSaveData() {
+            const saved = localStorage.getItem(SAVE_KEY);
+            const loadBtn = document.getElementById('btn-load');
+            const noSaveMsg = document.getElementById('no-save-msg');
+
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    loadBtn.disabled = false;
+                    noSaveMsg.innerText = `发现玩家: ${parsed.player.name} (第${parsed.currentChapter || 1}章, 🪙:${parsed.player.coins}智慧币, 错题:${parsed.wrongQuestions ? parsed.wrongQuestions.length : 0}道)`;
+                } catch (e) {
+                    loadBtn.disabled = true;
+                    noSaveMsg.innerText = "存档已损坏";
+                }
+            } else {
+                loadBtn.disabled = true;
+                noSaveMsg.innerText = "暂无存档进度";
+            }
+        }
+
+        // --- GAME ACTIONS & STATE SAVE ---
+        function saveGame(showNotif = false) {
+            localStorage.setItem(SAVE_KEY, JSON.stringify(gameState));
+            if (showNotif) {
+                showAlert("自动保存", "冒险进度已经安全记录在魔法记事本中了哦！");
+            }
+            checkSaveData();
+            updatePartyPanel();
+            updateQuestPanel();
+            updateHUDCoinsAndSkin();
+        }
+
+        function loadSavedGame() {
+            const saved = localStorage.getItem(SAVE_KEY);
+            if (saved) {
+                try {
+                    gameState = JSON.parse(saved);
+                    if (!gameState.currentChapter) gameState.currentChapter = 1;
+                    if (gameState.questProgress === undefined) gameState.questProgress = 0;
+                    if (!gameState.player.coins) gameState.player.coins = 50;
+                    if (!gameState.inventory) {
+                        gameState.inventory = { apple: 2, banana: 0, strawberry: 0, booster: 1, perfume: 1 };
+                    }
+                    if (!gameState.unlockedSkins) {
+                        gameState.unlockedSkins = ["👦", "👧"];
+                    }
+                    if (!gameState.player.skin) {
+                        gameState.player.skin = gameState.player.gender === 'boy' ? "👦" : "👧";
+                        gameState.player.skinName = gameState.player.gender === 'boy' ? "默认少年" : "默认少女";
+                    }
+                    if (!gameState.wrongQuestions) {
+                        gameState.wrongQuestions = [];
+                    }
+                    
+                    // Trigger map shop randomizer
+                    scatterDynamicShops();
+                    
+                    sound.play('click');
+                    showAlert("加载成功", `欢迎回来，魔法战士 ${gameState.player.name}！`);
+                    enterAdventure();
+                } catch(e) {
+                    showAlert("加载失败", "魔法记事本读取失败。");
+                }
+            }
+        }
+
+        function resetData() {
+            showConfirm("确认重置", "你确定要清除当前的记事本，重新写一页新的冒险吗？", function(confirmed) {
+                if (confirmed) {
+                    localStorage.removeItem(SAVE_KEY);
+                    sound.play('defeat');
+                    showAlert("系统重置", "所有魔法誓约已重置，请重新建立你的档案。");
+                    gameState = {
+                        player: { name: "小智", gender: "boy", skin: "👦", skinName: "默认少年", grade: 1, wins: 0, coins: 50, mapX: 2, mapY: 2 },
+                        party: [],
+                        box: [],
+                        storyStep: 0,
+                        currentChapter: 1,
+                        questProgress: 0,
+                        isGameBeaten: false,
+                        inventory: { apple: 2, banana: 0, strawberry: 0, booster: 1, perfume: 1 },
+                        unlockedSkins: ["👦", "👧"],
+                        wrongQuestions: []
+                    };
+                    checkSaveData();
+                    showScreen('welcome');
+                }
+            });
+        }
+
+        // --- NAVIGATION ---
+        function showScreen(screenId) {
+            const screens = ['welcome', 'creation', 'adventure', 'battle', 'test'];
+            screens.forEach(id => {
+                document.getElementById(`screen-${id}`).classList.add('hidden');
+            });
+            document.getElementById(`screen-${screenId}`).classList.remove('hidden');
+        }
+
+        // --- CHARACTER REGISTERING ---
+        function startNewGame() {
+            sound.play('click');
+            showScreen('creation');
+            document.getElementById('input-name').value = "小智";
+            selectGender('boy');
+            selectStarter('grass');
+            document.getElementById('select-grade').value = "1";
+        }
+
+        function selectGender(g) {
+            sound.play('click');
+            gameState.player.gender = g;
+            const boyBtn = document.getElementById('gender-boy');
+            const girlBtn = document.getElementById('gender-girl');
+            if (g === 'boy') {
+                boyBtn.classList.remove('opacity-50');
+                girlBtn.classList.add('opacity-50');
+                gameState.player.skin = "👦";
+                gameState.player.skinName = "默认少年";
+            } else {
+                girlBtn.classList.remove('opacity-50');
+                boyBtn.classList.add('opacity-50');
+                gameState.player.skin = "👧";
+                gameState.player.skinName = "默认少女";
+            }
+        }
+
+        let selectedStarterId = 'grass';
+        function selectStarter(starter) {
+            sound.play('click');
+            selectedStarterId = starter;
+            const starGrass = document.getElementById('starter-grass');
+            const starFire = document.getElementById('starter-fire');
+            const starWater = document.getElementById('starter-water');
+            
+            [starGrass, starFire, starWater].forEach(btn => btn.classList.add('opacity-50'));
+            if (starter === 'grass') starGrass.classList.remove('opacity-50');
+            if (starter === 'fire') starFire.classList.remove('opacity-50');
+            if (starter === 'water') starWater.classList.remove('opacity-50');
+        }
+
+        // Skip test - assign defaults and go
+        function skipPlacementTest() {
+            setupFinishedPlayer(parseInt(document.getElementById('select-grade').value));
+        }
+
+        // Placement Test triggering (Now featuring fully-aligned 6 Questions)
+        function startPlacementTest() {
+            sound.play('levelUp');
+            testSession.currentIndex = 0;
+            testSession.correctCount = 0;
+            showScreen('test');
+            renderTestQuestion();
+        }
+
+        function renderTestQuestion() {
+            const index = testSession.currentIndex;
+            const item = testSession.questions[index];
+
+            document.getElementById('test-q-index').innerText = index + 1;
+            document.getElementById('test-q-text').innerText = item.q;
+
+            const optsContainer = document.getElementById('test-options');
+            optsContainer.innerHTML = "";
+
+            item.opts.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "bg-indigo-700 hover:bg-indigo-600 border border-indigo-500 py-3 rounded-lg text-sm text-center font-bold text-white active:translate-y-0.5 transition-all shadow-md";
+                btn.innerText = opt;
+                btn.onclick = () => submitTestAnswer(opt);
+                optsContainer.appendChild(btn);
+            });
+        }
+
+        function submitTestAnswer(chosen) {
+            const index = testSession.currentIndex;
+            const item = testSession.questions[index];
+
+            if (chosen === item.ans) {
+                sound.play('correct');
+                testSession.correctCount++;
+            } else {
+                sound.play('wrong');
+            }
+
+            testSession.currentIndex++;
+
+            if (testSession.currentIndex < testSession.questions.length) {
+                renderTestQuestion();
+            } else {
+                // Determine appropriate grade out of 6 questions accurately (1:1 mapping)
+                let recommendedGrade = 1;
+                const score = testSession.correctCount;
+                if (score === 6) {
+                    recommendedGrade = 6;
+                } else if (score === 5) {
+                    recommendedGrade = 5;
+                } else if (score === 4) {
+                    recommendedGrade = 4;
+                } else if (score === 3) {
+                    recommendedGrade = 3;
+                } else if (score === 2) {
+                    recommendedGrade = 2;
+                } else {
+                    recommendedGrade = 1;
+                }
+
+                showConfirm(
+                    "测验结果评估", 
+                    `测验结束！你答对了 ${score} 道题。\n\n系统评估你的算术魔力值非常适合：【${recommendedGrade} 年级】！\n\n是否接受该推荐进入魔法世界？（选择“取消”将由你手动在学院档案中选择难度）`,
+                    function(accepted) {
+                        if (accepted) {
+                            setupFinishedPlayer(recommendedGrade);
+                        } else {
+                            // Go back to creation menu so they can manually set difficulty
+                            showScreen('creation');
+                        }
+                    }
+                );
+            }
+        }
+
+        function setupFinishedPlayer(finalGrade) {
+            let name = document.getElementById('input-name').value.trim();
+            if (!name) name = gameState.player.gender === 'boy' ? "小智" : "小蓝";
+            
+            gameState.player.name = name;
+            gameState.player.grade = finalGrade;
+            gameState.player.wins = 0;
+            gameState.player.mapX = 2;
+            gameState.player.mapY = 2;
+            gameState.storyStep = 0; 
+            gameState.currentChapter = 1;
+            gameState.questProgress = 0;
+            gameState.isGameBeaten = false;
+            gameState.player.coins = 50; 
+            gameState.inventory = { apple: 2, banana: 0, strawberry: 0, booster: 1, perfume: 1 };
+            gameState.unlockedSkins = [gameState.player.skin];
+            gameState.wrongQuestions = [];
+
+            let starterObj = {
+                id: selectedStarterId,
+                name: selectedStarterId === 'grass' ? "绿芽术士" : selectedStarterId === 'fire' ? "烈焰灵喵" : "洋流幻豚",
+                icon: selectedStarterId === 'grass' ? "🍃" : selectedStarterId === 'fire' ? "🔥" : "💧",
+                type: selectedStarterId === 'grass' ? "草" : selectedStarterId === 'fire' ? "火" : "水",
+                level: 5,
+                hp: 120,
+                maxHp: 120,
+                exp: 0,
+                maxExp: 100,
+                attackName: selectedStarterId === 'grass' ? "叶子风暴" : selectedStarterId === 'fire' ? "小火球" : "水花溅射"
+            };
+
+            gameState.party = [starterObj];
+            gameState.box = [];
+
+            // Randomize shop spawns upon new game creation!
+            scatterDynamicShops();
+
+            sound.play('levelUp');
+            saveGame();
+            enterAdventure();
+        }
+
+        // --- SPECIFIC SYSTEM: SCATTER DYNAMIC SHOPS ANYWHERE IN MAP TILE (100% 任何位置刷新) ---
+        function scatterDynamicShops() {
+            // First, clear any previously spawned shops (tiles 3, 4, 5, 6) and turn them back into road (0) or grass (1)
+            // But we can leave the very starting PC (1,1) and Veggie Market (3,1) so beginner doesn't get stranded.
+            for (let r = 0; r < MAP_ROWS; r++) {
+                for (let c = 0; c < MAP_COLS; c++) {
+                    const tile = mapData[r][c];
+                    // If it is 3, 4, 5, or 6 and NOT near spawning area (r < 5 && c < 5), revert to 0 or 1
+                    if (tile >= 3 && tile <= 6) {
+                        if (r >= 5 || c >= 5) {
+                            mapData[r][c] = Math.random() < 0.35 ? 1 : 0; 
+                        }
+                    }
+                }
+            }
+
+            // List of shop tiles to random spawn: 
+            // 3: 🏥 PC center, 4: 🥬 Market, 5: 👗 Clothes, 6: 🔮 Booster item shop
+            const shopsToSpawn = [3, 3, 3, 4, 4, 4, 5, 5, 5, 6, 6, 6]; 
+
+            shopsToSpawn.forEach(shopTile => {
+                let spawned = false;
+                let attempts = 0;
+                while (!spawned && attempts < 200) {
+                    attempts++;
+                    const randR = Math.floor(Math.random() * (MAP_ROWS - 2)) + 1; // avoid borders
+                    const randC = Math.floor(Math.random() * (MAP_COLS - 2)) + 1;
+
+                    // Ensure target tile is walkable road (0) or grass (1) and not the start tile (2,2)
+                    if ((mapData[randR][randC] === 0 || mapData[randR][randC] === 1) && (randR !== 2 || randC !== 2)) {
+                        mapData[randR][randC] = shopTile;
+                        spawned = true;
+                    }
+                }
+            });
+        }
+
+        // --- MAP ENGINE (EXPLORATION + CAMERA TRACKING) ---
+        function enterAdventure() {
+            showScreen('adventure');
+            
+            document.getElementById('adventure-pbadge').innerText = gameState.player.skin;
+            document.getElementById('adventure-pname').innerText = gameState.player.name;
+            document.getElementById('adventure-pgrade').innerText = `${gameState.player.grade} 年级`;
+            document.getElementById('hud-party-count').innerText = gameState.party.length;
+
+            updatePartyPanel();
+            updateQuestPanel();
+            updateHUDCoinsAndSkin();
+            drawMap();
+
+            if (gameState.storyStep < 5) {
+                initiateStoryDialogue();
+            } else {
+                document.getElementById('story-overlay').classList.add('hidden');
+            }
+        }
+
+        function updateHUDCoinsAndSkin() {
+            document.getElementById('hud-coins').innerText = gameState.player.coins;
+            document.getElementById('hud-skin-name').innerText = `${gameState.player.skin} ${gameState.player.skinName}`;
+            document.getElementById('adventure-pbadge').innerText = gameState.player.skin;
+
+            // Update wrong questions badge count
+            const wrongCount = gameState.wrongQuestions ? gameState.wrongQuestions.length : 0;
+            document.getElementById('hud-wrong-count').innerText = wrongCount;
+        }
+
+        // --- STORY DIALOGUE ENGINE ---
+        function initiateStoryDialogue() {
+            const pName = gameState.player.name;
+            const myPoke = gameState.party[0].name;
+
+            storyLines = [
+                `“太好了，新来的魔法学徒【${pName}】，你终于醒过来了！我是魔法学校的智慧院长。别害怕，这里是安全的魔法神殿。”`,
+                `“我们魔法学校正处于前所未有的危机之中……昨晚，邪恶的黑暗法师潜入学院，将维持秩序的【智慧皇冠】盗走了！”`,
+                `“那个坏人利用皇冠的迷幻魔力，散播了黑魔法魔咒，导致城市里原本温顺可爱的小动物们全都变成了坏人，在草丛里狂躁捣乱。”`,
+                `“你是被魔法水晶法阵选中的魔法战士！为了帮助你净化它们并夺回皇冠，我把本院最具天赋的守护魔宠【${myPoke}】托付给你！”`,
+                `“当你带领守护兽探索草丛时，如果体力耗尽，随时在路边寻找随机刷新出来的【🏥魔法复原点】。用你的魔法智慧，夺回皇冠，拯救小萌宠们吧！”`
+            ];
+
+            document.getElementById('story-overlay').classList.remove('hidden');
+            displayStoryText();
+        }
+
+        function displayStoryText() {
+            const currentLine = storyLines[gameState.storyStep];
+            const textContainer = document.getElementById('story-text');
+            
+            sound.play('click');
+            textContainer.innerHTML = "";
+            let charIndex = 0;
+            
+            function typeChar() {
+                if (charIndex < currentLine.length) {
+                    textContainer.innerHTML += currentLine.charAt(charIndex);
+                    charIndex++;
+                    setTimeout(typeChar, 25); 
+                }
+            }
+            typeChar();
+        }
+
+        function nextStoryStep() {
+            gameState.storyStep++;
+            if (gameState.storyStep < storyLines.length) {
+                displayStoryText();
+            } else {
+                document.getElementById('story-overlay').classList.add('hidden');
+                sound.play('victory');
+                showAlert("第一章开启！", "你的第一个任务：安抚 3 只调皮的小萌宠。森林里有很多随机刷新的魔法商店，快去探索吧！");
+                saveGame();
+            }
+        }
+
+        // --- QUEST & CHAPTER CONTROLLER ---
+        function updateQuestPanel() {
+            const ch = gameState.currentChapter || 1;
+            const pr = gameState.questProgress || 0;
+            
+            const badge = document.getElementById('quest-chapter-badge');
+            const title = document.getElementById('quest-title-text');
+            const desc = document.getElementById('quest-desc-text');
+            const counter = document.getElementById('quest-progress-counter');
+
+            if (ch === 1) {
+                badge.innerText = "第一章";
+                title.innerText = "森林的警报";
+                desc.innerText = "在深绿色的草丛🌿中探索，解答算术题净化安抚 3只 被黑魔法魔咒控制的小萌宠。";
+                counter.innerText = `${pr} / 3`;
+            } else if (ch === 2) {
+                badge.innerText = "第二章";
+                title.innerText = "寻找线索";
+                desc.innerText = "前往大地图西南方深处的【神秘小屋】🏥（地图左下角坐标：3, 15），寻找黑魔法师的下落。";
+                counter.innerText = (gameState.player.mapX === 3 && gameState.player.mapY === 15) ? "已到达" : "未到达";
+            } else if (ch === 3) {
+                badge.innerText = "第三章";
+                title.innerText = "抢回智慧皇冠";
+                desc.innerText = "通过迷宫，前往大地图东北角（坐标：26, 1）打败看守皇冠的【水晶守护兽】🦁，收回智慧皇冠！";
+                counter.innerText = gameState.isGameBeaten ? "已夺回" : "尚未挑战 Boss";
+            }
+        }
+
+        function checkQuestProgression() {
+            const ch = gameState.currentChapter;
+            
+            if (ch === 1 && gameState.questProgress >= 3) {
+                gameState.currentChapter = 2;
+                gameState.questProgress = 0;
+                saveGame();
+                triggerCustomStory("恭喜！第一章任务完成！", `“做得太棒了！【${gameState.player.name}】！你用智慧法术成功净化了 3 只小动物！\n现在，我们必须追查黑魔法师的痕迹。根据古籍，西南方向（坐标：3, 15）的一座神奇避难小屋里有他的线索，快去打探吧！”`);
+            } else if (ch === 2) {
+                if (gameState.player.mapX === 3 && gameState.player.mapY === 15) {
+                    gameState.currentChapter = 3;
+                    gameState.questProgress = 0;
+                    saveGame();
+                    sound.play('levelUp');
+                    triggerCustomStoryDialogue(
+                        "小屋奇遇",
+                        "你终于来到了避难小屋！一位守林的古老学者告诉你：“原来如此！黑魔法师将智慧皇冠藏匿在东北方向（坐标 26, 1）盘踞的【水晶守护圣兽】身上，并用复杂的公式封印了它！要夺回皇冠，你必须击败它，夺回魔法秩序！”\n\n开启【最终章：夺回智慧皇冠】！"
+                    );
+                }
+            }
+        }
+
+        function triggerCustomStory(title, msg) {
+            sound.play('victory');
+            showAlert(title, msg);
+            updateQuestPanel();
+        }
+
+        function triggerCustomStoryDialogue(title, msg) {
+            showAlert(title, msg);
+            updateQuestPanel();
+        }
+
+        // --- MAP RENDER (SUPPORT VISUAL OF FINAL BOSS ON TILE) ---
+        function drawMap() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Update coord display
+            document.getElementById('adventure-coords').innerText = `${gameState.player.mapX}, ${gameState.player.mapY}`;
+
+            let startCol = Math.max(0, Math.min(MAP_COLS - VIEWPORT_COLS, gameState.player.mapX - Math.floor(VIEWPORT_COLS / 2)));
+            let startRow = Math.max(0, Math.min(MAP_ROWS - VIEWPORT_ROWS, gameState.player.mapY - Math.floor(VIEWPORT_ROWS / 2)));
+
+            for (let r = 0; r < VIEWPORT_ROWS; r++) {
+                for (let c = 0; c < VIEWPORT_COLS; c++) {
+                    const mapCol = startCol + c;
+                    const mapRow = startRow + r;
+                    const tileType = mapData[mapRow][mapCol];
+                    
+                    const screenX = c * TILE_SIZE;
+                    const screenY = r * TILE_SIZE;
+
+                    if (tileType === 0) {
+                        ctx.fillStyle = "#E2E8F0";
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                    } else if (tileType === 1) {
+                        ctx.fillStyle = "#15803D"; 
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.font = "14px Arial";
+                        ctx.fillText("🌿", screenX + 8, screenY + 22);
+                    } else if (tileType === 2) {
+                        ctx.fillStyle = "#1E293B"; 
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.font = "14px Arial";
+                        ctx.fillText("🌲", screenX + 8, screenY + 22);
+                    } else if (tileType === 3) {
+                        // PC Center
+                        ctx.fillStyle = "#FDA4AF"; 
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.font = "14px Arial";
+                        ctx.fillText("🏥", screenX + 8, screenY + 22);
+                    } else if (tileType === 4) {
+                        // Vegetable Market
+                        ctx.fillStyle = "#86EFAC"; 
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.font = "14px Arial";
+                        ctx.fillText("🥬", screenX + 8, screenY + 22);
+                    } else if (tileType === 5) {
+                        // Clothing Store
+                        ctx.fillStyle = "#F5D0FE"; 
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.font = "14px Arial";
+                        ctx.fillText("👗", screenX + 8, screenY + 22);
+                    } else if (tileType === 6) {
+                        // Item Shop
+                        ctx.fillStyle = "#BFDBFE"; 
+                        ctx.fillRect(screenX, screenY, TILE_SIZE, TILE_SIZE);
+                        ctx.font = "14px Arial";
+                        ctx.fillText("🔮", screenX + 8, screenY + 22);
+                    }
+
+                    if (gameState.currentChapter === 3 && mapCol === 26 && mapRow === 1) {
+                        ctx.font = "16px Arial";
+                        ctx.fillText("🦁", screenX + 6, screenY + 24);
+                    }
+                }
+            }
+
+            const playerViewportX = gameState.player.mapX - startCol;
+            const playerViewportY = gameState.player.mapY - startRow;
+
+            const playerChar = gameState.player.skin || "👦";
+            ctx.font = "20px Arial";
+            ctx.fillText(playerChar, playerViewportX * TILE_SIZE + 6, playerViewportY * TILE_SIZE + 24);
+        }
+
+        function setupKeyboardControls() {
+            window.addEventListener('keydown', function(e) {
+                const advScreen = document.getElementById('screen-adventure');
+                if (advScreen.classList.contains('hidden')) return;
+
+                const storyOverlay = document.getElementById('story-overlay');
+                if (!storyOverlay.classList.contains('hidden')) {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                        e.preventDefault();
+                        nextStoryStep();
+                    }
+                    return;
+                }
+
+                let dx = 0;
+                let dy = 0;
+                if (e.key === 'ArrowUp' || e.key.toLowerCase() === 'w') dy = -1;
+                if (e.key === 'ArrowDown' || e.key.toLowerCase() === 's') dy = 1;
+                if (e.key === 'ArrowLeft' || e.key.toLowerCase() === 'a') dx = -1;
+                if (e.key === 'ArrowRight' || e.key.toLowerCase() === 'd') dx = 1;
+
+                if (dx !== 0 || dy !== 0) {
+                    e.preventDefault();
+                    movePlayer(dx, dy);
+                }
+            });
+        }
+
+        function movePlayer(dx, dy) {
+            const newX = gameState.player.mapX + dx;
+            const newY = gameState.player.mapY + dy;
+
+            if (newX < 0 || newX >= MAP_COLS || newY < 0 || newY >= MAP_ROWS) return;
+
+            const targetTile = mapData[newY][newX];
+            if (targetTile === 2) return;
+
+            gameState.player.mapX = newX;
+            gameState.player.mapY = newY;
+
+            drawMap();
+
+            if (targetTile === 1) {
+                sound.play('click');
+            }
+
+            // Check Chapter 2 quest arrival
+            if (gameState.currentChapter === 2 && newX === 3 && newY === 15) {
+                checkQuestProgression();
+                return;
+            }
+
+            // Check Chapter 3 boss trigger at (26, 1)
+            if (gameState.currentChapter === 3 && newX === 26 && newY === 1 && !gameState.isGameBeaten) {
+                triggerBossEncounter();
+                return;
+            }
+
+            // Stepped on functional buildings (Dynamic Shop Activation)
+            if (targetTile === 3) {
+                healAllPokemon();
+            } else if (targetTile === 4) {
+                openMarket('market'); // Vegetable Market
+            } else if (targetTile === 5) {
+                openMarket('skins');  // Clothing Store
+            } else if (targetTile === 6) {
+                openMarket('items');  // Item Shop
+            } else if (targetTile === 1) {
+                if (Math.random() < 0.18) {
+                    triggerWildEncounter();
+                }
+            }
+        }
+
+        // --- SPECIFIC SHOP GENERATOR ---
+        function openMarket(shopType) {
+            sound.play('click');
+            document.getElementById('shop-coins-text').innerText = gameState.player.coins;
+            document.getElementById('shop-modal').classList.remove('hidden');
+            currentShopTab = shopType;
+            
+            const headerTitle = document.getElementById('shop-header-title');
+            const shopTip = document.getElementById('shop-tip-text');
+
+            if (shopType === 'skins') {
+                headerTitle.innerHTML = `<i class="fa-solid fa-shirt mr-2 text-fuchsia-400"></i> 👗 霓裳学院服装店`;
+                shopTip.innerText = "挑选一套炫酷的化身外观，购买后一键在大地图上完成变身！";
+            } else if (shopType === 'items') {
+                headerTitle.innerHTML = `<i class="fa-solid fa-wand-sparkles mr-2 text-cyan-400"></i> 🔮 学院奥秘道具店`;
+                shopTip.innerText = "这里的芯片能大幅提升下回合的魔法射线威力哦！";
+            } else if (shopType === 'market') {
+                headerTitle.innerHTML = `<i class="fa-solid fa-apple-whole mr-2 text-green-400"></i> 🥬 魔法水果菜市场`;
+                shopTip.innerText = "购买甘甜的森林水果，能在战斗期间瞬间帮助小萌宠们回复生命值！";
+            }
+
+            renderShopContent();
+        }
+
+        function closeMarket() {
+            sound.play('click');
+            document.getElementById('shop-modal').classList.add('hidden');
+            saveGame();
+        }
+
+        function renderShopContent() {
+            const container = document.getElementById('shop-items-container');
+            container.innerHTML = "";
+
+            if (currentShopTab === 'skins') {
+                skinsCatalog.forEach(skin => {
+                    const isOwned = gameState.unlockedSkins.includes(skin.icon);
+                    const isEquipped = gameState.player.skin === skin.icon;
+                    
+                    let btnHTML = "";
+                    if (isEquipped) {
+                        btnHTML = `<span class="bg-emerald-600 text-white text-xs px-3 py-1 rounded-md font-bold">正在穿着</span>`;
+                    } else if (isOwned) {
+                        btnHTML = `<button onclick="equipSkin('${skin.icon}', '${skin.name}')" class="bg-blue-500 hover:bg-blue-400 text-white text-[11px] font-bold px-3 py-1 rounded border border-black active:translate-y-0.5 transition-all">一键换装</button>`;
+                    } else {
+                        btnHTML = `<button onclick="buySkin('${skin.icon}', ${skin.cost}, '${skin.name}')" class="bg-yellow-500 hover:bg-yellow-400 text-black text-[11px] font-bold px-3 py-1 rounded border border-black active:translate-y-0.5 transition-all">🪙 ${skin.cost} 购买</button>`;
+                    }
+
+                    const card = document.createElement('div');
+                    card.className = "flex items-center justify-between p-2.5 bg-slate-900 border border-slate-700 rounded-xl";
+                    card.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <span class="text-3xl p-1 bg-slate-800 rounded border border-slate-600">${skin.icon}</span>
+                            <div>
+                                <h4 class="font-bold text-xs text-yellow-300">${skin.name}</h4>
+                                <p class="text-[10px] text-slate-400 max-w-[200px] leading-tight mt-0.5">${skin.desc}</p>
+                            </div>
+                        </div>
+                        <div>${btnHTML}</div>
+                    `;
+                    container.appendChild(card);
+                });
+            } else if (currentShopTab === 'items') {
+                const itemsList = [
+                    { id: 'booster', name: "算术增幅器 🔮", cost: 40, desc: "战斗辅助：下一次算术答案正确后魔法伤害暴增 50%！" },
+                    { id: 'perfume', name: "友情甜香水 🌸", cost: 30, desc: "收服辅助：散发出极高亲和力，友情球成功率增加 80%！" }
+                ];
+
+                itemsList.forEach(item => {
+                    const ownedCount = gameState.inventory[item.id] || 0;
+                    const card = document.createElement('div');
+                    card.className = "flex items-center justify-between p-2.5 bg-slate-900 border border-slate-700 rounded-xl";
+                    card.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <span class="text-3xl p-1 bg-slate-800 rounded border border-slate-600">🔮</span>
+                            <div>
+                                <h4 class="font-bold text-xs text-yellow-300">${item.name} <span class="text-slate-400 text-[9px]">(持有: ${ownedCount})</span></h4>
+                                <p class="text-[10px] text-slate-400 max-w-[200px] leading-tight mt-0.5">${item.desc}</p>
+                            </div>
+                        </div>
+                        <div>
+                            <button onclick="buyItem('${item.id}', ${item.cost}, '${item.name}')" class="bg-yellow-500 hover:bg-yellow-400 text-black text-[11px] font-bold px-3 py-1 rounded border border-black active:translate-y-0.5 transition-all">🪙 ${item.cost} 购买</button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            } else if (currentShopTab === 'market') {
+                const marketItems = [
+                    { id: 'apple', name: "香脆大苹果 🍏", cost: 15, desc: "食用回血：瞬间为当前战斗伙伴回复 50 点体力值。" },
+                    { id: 'banana', name: "香甜金香蕉 🍌", cost: 25, desc: "食用大回血：瞬间为当前战斗伙伴回复 100 点体力值。" },
+                    { id: 'strawberry', name: "爱心草莓糖 🍓", cost: 45, desc: "奇迹满血：瞬间将当前出战小精灵的体力完全回满。" }
+                ];
+
+                marketItems.forEach(item => {
+                    const ownedCount = gameState.inventory[item.id] || 0;
+                    const card = document.createElement('div');
+                    card.className = "flex items-center justify-between p-2.5 bg-slate-900 border border-slate-700 rounded-xl";
+                    card.innerHTML = `
+                        <div class="flex items-center space-x-3">
+                            <span class="text-3xl p-1 bg-slate-800 rounded border border-slate-600">🍏</span>
+                            <div>
+                                <h4 class="font-bold text-xs text-yellow-300">${item.name} <span class="text-slate-400 text-[9px]">(持有: ${ownedCount})</span></h4>
+                                <p class="text-[10px] text-slate-400 max-w-[200px] leading-tight mt-0.5">${item.desc}</p>
+                            </div>
+                        </div>
+                        <div>
+                            <button onclick="buyItem('${item.id}', ${item.cost}, '${item.name}')" class="bg-yellow-500 hover:bg-yellow-400 text-black text-[11px] font-bold px-3 py-1 rounded border border-black active:translate-y-0.5 transition-all">🪙 ${item.cost} 购买</button>
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+        }
+
+        function buySkin(icon, cost, name) {
+            if (gameState.player.coins < cost) {
+                showAlert("智慧币不足", `噢呀，你现在只有 🪙${gameState.player.coins}，还不够买这件好看的衣服呢。多去草丛净化小萌宠赚取智慧币吧！`);
+                return;
+            }
+
+            gameState.player.coins -= cost;
+            gameState.unlockedSkins.push(icon);
+            sound.play('cash');
+            showAlert("购买成功！", `你用硬币换取了精美装扮：【${name}】！你现在可以立刻在服装店换上。`);
+            
+            document.getElementById('shop-coins-text').innerText = gameState.player.coins;
+            renderShopContent();
+            updateHUDCoinsAndSkin();
+        }
+
+        function equipSkin(icon, name) {
+            gameState.player.skin = icon;
+            gameState.player.skinName = name;
+            sound.play('levelUp');
+            renderShopContent();
+            updateHUDCoinsAndSkin();
+            drawMap(); 
+        }
+
+        function buyItem(itemId, cost, itemName) {
+            if (gameState.player.coins < cost) {
+                showAlert("智慧币不足", `哎呀，智慧币有些不够了。你需要 🪙${cost}，快去解题拯救更多小精灵来赚钱吧！`);
+                return;
+            }
+
+            gameState.player.coins -= cost;
+            if (!gameState.inventory[itemId]) gameState.inventory[itemId] = 0;
+            gameState.inventory[itemId]++;
+            sound.play('cash');
+            showAlert("购买成功！", `你已获得：【${itemName}】！它已被存入你的背包中。`);
+            
+            document.getElementById('shop-coins-text').innerText = gameState.player.coins;
+            renderShopContent();
+            updateHUDCoinsAndSkin();
+        }
+
+        // --- ENEMY ENCOUNTERS & BOSS ENCOUNTER ---
+        function triggerWildEncounter() {
+            let activeBattlePoke = getFirstHealthyPokemon();
+            if (!activeBattlePoke) {
+                showAlert("遇敌警报", "你遇到了一只野生小萌宠，但你队伍里的伙伴全都精疲力竭了！快去寻找🏥复原点恢复吧！");
+                return;
+            }
+
+            const wildModel = wildTemplates[Math.floor(Math.random() * wildTemplates.length)];
+            const avgLv = gameState.party[0].level;
+            const wildLv = Math.max(1, avgLv + Math.floor(Math.random() * 3) - 1);
+
+            activeEnemy = {
+                name: wildModel.name,
+                icon: wildModel.icon,
+                type: wildModel.type,
+                level: wildLv,
+                hp: Math.floor(wildModel.baseHp + (wildLv * 12)),
+                maxHp: Math.floor(wildModel.baseHp + (wildLv * 12)),
+                attackName: wildModel.attackName,
+                isBoss: false
+            };
+
+            tempDamageBoost = false;
+            tempCatchBoost = false;
+
+            sound.play('catch');
+            document.getElementById('enemy-name').innerText = activeEnemy.name;
+            document.getElementById('enemy-level').innerText = activeEnemy.level;
+            document.getElementById('enemy-sprite').innerText = activeEnemy.icon;
+            
+            document.getElementById('btn-combat-flee').disabled = false;
+            document.getElementById('btn-combat-catch').disabled = false;
+
+            updateBattleStatusUI();
+
+            document.getElementById('battle-log').innerHTML = `<p class="text-red-600 font-bold">✨ 哇！草丛里蹦出了一只大脑混乱的 【${activeEnemy.name}】 (Lv.${activeEnemy.level})！</p>`;
+            document.getElementById('battle-hud-default').classList.remove('hidden');
+            document.getElementById('battle-hud-math').classList.add('hidden');
+            document.getElementById('battle-hud-items').classList.add('hidden');
+
+            showScreen('battle');
+        }
+
+        function triggerBossEncounter() {
+            let activeBattlePoke = getFirstHealthyPokemon();
+            if (!activeBattlePoke) {
+                showAlert("警报", "你即将面对被封印的水晶守护兽，但是你的萌宠都倒下了！请先到就近的🏥中心恢复体力吧！");
+                return;
+            }
+
+            activeEnemy = {
+                name: "被操纵的守护圣兽",
+                icon: "🦁",
+                type: "神圣几何",
+                level: 15,
+                hp: 300, 
+                maxHp: 300,
+                attackName: "混乱音波大轰炸",
+                isBoss: true
+            };
+
+            tempDamageBoost = false;
+            tempCatchBoost = false;
+
+            sound.play('catch');
+            document.getElementById('enemy-name').innerText = activeEnemy.name;
+            document.getElementById('enemy-level').innerText = activeEnemy.level;
+            document.getElementById('enemy-sprite').innerText = activeEnemy.icon;
+
+            document.getElementById('btn-combat-flee').disabled = true;
+            document.getElementById('btn-combat-catch').disabled = true;
+
+            updateBattleStatusUI();
+
+            document.getElementById('battle-log').innerHTML = `<p class="text-indigo-900 font-extrabold text-sm">🦁 [最终决战] 黑魔法师就在这里！守护圣兽受到邪恶黑公式控制发出咆哮！展现你的魔法算术力量，击败混乱，夺回【智慧皇冠】！</p>`;
+            document.getElementById('battle-hud-default').classList.remove('hidden');
+            document.getElementById('battle-hud-math').classList.add('hidden');
+            document.getElementById('battle-hud-items').classList.add('hidden');
+
+            showScreen('battle');
+        }
+
+        // Return adventure
+        function endBattleSession() {
+            activeEnemy = null;
+            enterAdventure();
+        }
+
+        function getFirstHealthyPokemon() {
+            return gameState.party.find(poke => poke.hp > 0) || null;
+        }
+
+        function updateBattleStatusUI() {
+            if (!activeEnemy) return;
+            const myPoke = gameState.party[0];
+
+            const enemyHpPct = (activeEnemy.hp / activeEnemy.maxHp) * 100;
+            const enemyHpBar = document.getElementById('enemy-hp-bar');
+            enemyHpBar.style.width = `${enemyHpPct}%`;
+            if (enemyHpPct > 50) enemyHpBar.className = "bg-green-500 h-full transition-all duration-300";
+            else if (enemyHpPct > 20) enemyHpBar.className = "bg-yellow-500 h-full transition-all duration-300";
+            else enemyHpBar.className = "bg-red-500 h-full transition-all duration-300";
+            
+            document.getElementById('enemy-hp-text').innerText = activeEnemy.isBoss 
+                ? `首领狂躁度: ${activeEnemy.hp}/${activeEnemy.maxHp}` 
+                : `狂躁度: ${activeEnemy.hp}/${activeEnemy.maxHp}`;
+
+            document.getElementById('battle-poke-name').innerText = myPoke.name;
+            document.getElementById('battle-poke-level').innerText = myPoke.level;
+            document.getElementById('battle-poke-type').innerText = `属性: ${myPoke.type}`;
+            document.getElementById('player-sprite').innerText = myPoke.icon;
+
+            const playerHpPct = (myPoke.hp / myPoke.maxHp) * 100;
+            const playerHpBar = document.getElementById('player-hp-bar');
+            playerHpBar.style.width = `${playerHpPct}%`;
+            if (playerHpPct > 50) playerHpBar.className = "bg-green-500 h-full transition-all duration-300";
+            else if (playerHpPct > 20) playerHpBar.className = "bg-yellow-500 h-full transition-all duration-300";
+            else playerHpBar.className = "bg-red-500 h-full transition-all duration-300";
+            document.getElementById('player-hp-text').innerText = `${myPoke.hp}/${myPoke.maxHp}`;
+        }
+
+        function writeBattleLog(logHtml) {
+            const logBox = document.getElementById('battle-log');
+            logBox.innerHTML += `<div class="mt-1">${logHtml}</div>`;
+            const container = document.getElementById('battle-log-container');
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- MATH ACTION LOOP ---
+        function triggerBattleAction(action) {
+            sound.play('click');
+            if (action === 'catch' && activeEnemy.isBoss) {
+                writeBattleLog("<span class='text-red-600 font-bold'>❌ 无法收服！守护圣兽受到黑公式核心保护，只能通过魔法净化安抚！</span>");
+                return;
+            }
+            
+            battleActionType = action;
+            currentQuestion = generateMathQuestion(gameState.player.grade);
+
+            document.getElementById('battle-hud-default').classList.add('hidden');
+            document.getElementById('battle-hud-math').classList.remove('hidden');
+
+            document.getElementById('math-question').innerText = currentQuestion.text;
+
+            const optsDiv = document.getElementById('math-options');
+            optsDiv.innerHTML = "";
+            currentQuestion.options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = "bg-indigo-700 hover:bg-indigo-600 border border-indigo-500 py-1 rounded text-xs text-center font-bold active:translate-y-0.5 transition-all text-white";
+                btn.innerText = opt;
+                btn.onclick = () => handleBattleAnswer(opt);
+                optsDiv.appendChild(btn);
+            });
+        }
+
+        function handleBattleAnswer(answerChosen) {
+            document.getElementById('battle-hud-math').classList.add('hidden');
+            document.getElementById('battle-hud-default').classList.remove('hidden');
+
+            if (answerChosen === currentQuestion.answer) {
+                sound.play('correct');
+                if (battleActionType === 'attack') {
+                    executeAttackTurn();
+                } else if (battleActionType === 'catch') {
+                    executeCatchAttempt();
+                }
+            } else {
+                sound.play('wrong');
+                tempDamageBoost = false;
+                tempCatchBoost = false;
+                
+                // Save this incorrect question to wrongQuestions list
+                saveToWrongQuestions(currentQuestion);
+
+                writeBattleLog(`<span class="text-red-600 font-bold">❌ 施法魔咒公式错误！这道题答错了，记得在错题本复习哦～ (正确答案是: ${currentQuestion.answer}) 魔法输送失败，本回合无法行动！</span>`);
+                setTimeout(enemyCounterAttackTurn, 1400);
+            }
+        }
+
+        // --- WRONG QUESTION NOTEBOOK CONTROLLER (魔法错题本核心机制) ---
+        function saveToWrongQuestions(question) {
+            if (!gameState.wrongQuestions) {
+                gameState.wrongQuestions = [];
+            }
+            // Avoid adding duplicate questions based on text description
+            const exists = gameState.wrongQuestions.some(q => q.text === question.text);
+            if (!exists) {
+                gameState.wrongQuestions.push({
+                    text: question.text,
+                    answer: question.answer,
+                    options: question.options
+                });
+                saveGame();
+            }
+        }
+
+        function openNotebook() {
+            sound.play('click');
+            if (!gameState.wrongQuestions) {
+                gameState.wrongQuestions = [];
+            }
+            activeChallengeIndex = null; // Reset focusing index
+            document.getElementById('notebook-wrong-count').innerText = gameState.wrongQuestions.length;
+            document.getElementById('notebook-modal').classList.remove('hidden');
+            renderNotebookContent();
+        }
+
+        function closeNotebook() {
+            sound.play('click');
+            document.getElementById('notebook-modal').classList.add('hidden');
+            saveGame();
+        }
+
+        function renderNotebookContent() {
+            const container = document.getElementById('notebook-content-container');
+            container.innerHTML = "";
+
+            const list = gameState.wrongQuestions || [];
+
+            if (list.length === 0) {
+                container.innerHTML = `
+                    <div class="flex flex-col items-center justify-center h-full text-center py-10 space-y-3">
+                        <span class="text-5xl">🏆</span>
+                        <h4 class="font-bold text-amber-900 text-sm">错题本里空空如也！</h4>
+                        <p class="text-xs text-slate-500 max-w-xs leading-relaxed">真是一位卓越的学院魔法战士！继续保持，用你的严密思维保卫大家的快乐生活吧！✨</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Challenge Mode Active Focus
+            if (activeChallengeIndex !== null && activeChallengeIndex < list.length) {
+                const questionItem = list[activeChallengeIndex];
+                
+                const challengeBox = document.createElement('div');
+                challengeBox.className = "p-4 bg-amber-100/50 border-2 border-amber-300 rounded-xl space-y-4 shadow-sm";
+                challengeBox.innerHTML = `
+                    <div class="text-xs text-amber-950 font-bold flex justify-between items-center border-b border-amber-200 pb-1.5">
+                        <span>🎯 正在重新净化挑战：</span>
+                        <button onclick="cancelChallenge()" class="text-slate-500 hover:text-slate-800 text-[10px] font-bold">返回列表</button>
+                    </div>
+                    <p class="font-bold text-sm text-slate-800 leading-relaxed text-center py-2">${questionItem.text}</p>
+                    <div class="grid grid-cols-2 gap-2" id="notebook-challenge-options"></div>
+                `;
+                container.appendChild(challengeBox);
+
+                const optsDiv = document.getElementById('notebook-challenge-options');
+                questionItem.options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = "bg-amber-900 hover:bg-amber-800 border-2 border-amber-950 text-white py-1.5 rounded text-xs text-center font-bold active:translate-y-0.5 transition-all";
+                    btn.innerText = opt;
+                    btn.onclick = () => submitChallengeAnswer(opt);
+                    optsDiv.appendChild(btn);
+                });
+                return;
+            }
+
+            // Normal List Mode
+            list.forEach((item, index) => {
+                const card = document.createElement('div');
+                card.className = "p-3 bg-amber-50 border border-amber-200 rounded-xl flex justify-between items-center hover:bg-amber-100/40 transition-colors shadow-sm";
+                card.innerHTML = `
+                    <div class="text-left space-y-1 flex-grow pr-3">
+                        <div class="text-[10px] text-amber-800 font-bold">错题 #${index + 1}</div>
+                        <p class="font-bold text-xs text-slate-800 leading-tight">${item.text}</p>
+                    </div>
+                    <button onclick="startChallenge(${index})" class="bg-amber-900 hover:bg-amber-800 text-white text-[10px] font-bold px-3 py-1.5 rounded-lg border-2 border-black whitespace-nowrap active:translate-y-0.5 transition-all shadow-sm">
+                        重新净化 ⚡
+                    </button>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function startChallenge(index) {
+            sound.play('click');
+            activeChallengeIndex = index;
+            renderNotebookContent();
+        }
+
+        function cancelChallenge() {
+            sound.play('click');
+            activeChallengeIndex = null;
+            renderNotebookContent();
+        }
+
+        function submitChallengeAnswer(chosen) {
+            const list = gameState.wrongQuestions || [];
+            if (activeChallengeIndex === null || activeChallengeIndex >= list.length) return;
+
+            const questionItem = list[activeChallengeIndex];
+
+            if (chosen === questionItem.answer) {
+                sound.play('correct');
+                
+                // Remove from wrong questions list
+                gameState.wrongQuestions.splice(activeChallengeIndex, 1);
+                activeChallengeIndex = null; // back to list
+                
+                showAlert("🏆 重新净化成功！", "太棒了！你完美攻克了这道错题！它已经从你的错题本中被魔法彻底抹去啦！✨");
+                saveGame();
+                renderNotebookContent();
+            } else {
+                sound.play('wrong');
+                showAlert("❌ 魔咒依然混乱", "哎呀，结果依然不对。请静下心来重新推导并计算一下，你一定能找到正确逻辑的！💪");
+            }
+        }
+
+        // --- SPECIFIC SYSTEM: 魔法冒险手册 (Handbook Guide Menu) ---
+        function openGuideHandbook() {
+            sound.play('click');
+            document.getElementById('guide-modal').classList.remove('hidden');
+            switchGuideTab('story');
+        }
+
+        function closeGuideHandbook() {
+            sound.play('click');
+            document.getElementById('guide-modal').classList.add('hidden');
+        }
+
+        function switchGuideTab(tabId) {
+            sound.play('click');
+            const tabs = ['story', 'gameplay', 'notebook', 'shops', 'help'];
+            tabs.forEach(t => {
+                const btn = document.getElementById(`guide-tab-${t}`);
+                if (t === tabId) {
+                    btn.className = "bg-violet-900 text-white font-bold py-1 px-2.5 rounded-lg text-[10px] border border-black";
+                } else {
+                    btn.className = "bg-slate-200 text-slate-700 font-bold py-1 px-2.5 rounded-lg text-[10px] border border-slate-300";
+                }
+            });
+
+            const container = document.getElementById('guide-content-container');
+            container.innerHTML = "";
+
+            if (tabId === 'story') {
+                container.innerHTML = `
+                    <div class="space-y-2">
+                        <p class="font-bold text-violet-950 text-sm">📖 魔法背景故事</p>
+                        <p class="text-slate-600">在遥远宁静的<b>魔法学院</b>里，有一顶象征着最高数学智慧的<b>【智慧皇冠】</b>。它在神殿深处散发着耀眼的光芒，维护着整片森林和小动物们的秩序与理智。</p>
+                        <p class="text-slate-600">然而，一个阴雨绵绵的深夜，邪恶的黑暗法师突破结界，<b>将智慧皇冠盗走了</b>！那个人用皇冠的能力散播了黑魔法，导致城市里原本温顺可爱的小动物们全都变成了坏人，在草丛里狂躁捣乱。</p>
+                        <p class="text-slate-600">你，作为被魔法学院选中的新一代<b>【魔法战士】</b>，需要带着初试伙伴萌宠，踏上寻找智慧皇冠、安抚净化小动物的救世征程。用你的魔法算术力量，击败混乱，让它们重归和平！</p>
+                    </div>
+                `;
+            } else if (tabId === 'gameplay') {
+                container.innerHTML = `
+                    <div class="space-y-2">
+                        <p class="font-bold text-violet-950 text-sm">🎮 核心玩法指南</p>
+                        <ul class="list-disc list-inside space-y-1 text-slate-600">
+                            <li><b>地图移动</b>：使用电脑键盘方向键 (W/A/S/D 或 ⬆️/⬇️/⬅️/➡️)，或手机端点击屏幕上的<b>虚拟方向盘</b>控制小人行走。</li>
+                            <li><b>净化与战斗</b>：在深色高草丛🌿里移动有概率遭遇调皮的野生萌宠。只要点击“魔法净化”答对口术或应用题，即可命令守护兽施展技能。</li>
+                            <li><b>友情收服</b>：狂躁小动物的情绪值（HP）越低，抛出友情球的收服率越高。收服后能加入你的6人战队共同成长！</li>
+                            <li><b>状态恢复</b>：小精灵在战斗中疲惫时，可以在地图中寻找粉红色的<b>复原中心🏥</b>或在战时背包里给它吃大苹果回复。</li>
+                        </ul>
+                    </div>
+                `;
+            } else if (tabId === 'notebook') {
+                container.innerHTML = `
+                    <div class="space-y-2">
+                        <p class="font-bold text-violet-950 text-sm">📓 错题本的神奇魔力</p>
+                        <p class="text-slate-600">我们坚信，每一次犯错都是积累魔法能量的过程！在战斗中如果解答错误，智慧爷爷会温柔地提示你：<b>“这道题答错了，记得在错题本复习哦～”</b></p>
+                        <p class="text-slate-600">这道题将会被自动秘密收纳到你的魔法错题本中。只要点击主页面底部的错题本按钮，就能翻开它随时重新挑战！</p>
+                        <p class="text-slate-600"><b>错题抹消</b>：在错题本中再次答对后，该题目就会在彩虹微光中彻底消散，代表你已经完美克服了这一困难！</p>
+                    </div>
+                `;
+            } else if (tabId === 'shops') {
+                container.innerHTML = `
+                    <div class="space-y-2">
+                        <p class="font-bold text-violet-950 text-sm">🛍️ 随机刷新的大地图商铺</p>
+                        <p class="text-slate-600">为了鼓励学徒们在王国中多多探索，我们取消了挤在出生点的拥挤设定。现在，整张大地图的所有优质店铺都会<b>随机在各大路段、空地刷新刷新</b>！</p>
+                        <ul class="list-disc list-inside space-y-1 text-slate-600">
+                            <li><span class="text-green-600">🥬 菜市场</span>：出售大苹果、金香蕉和草莓糖，用于战斗中的体能恢复。</li>
+                            <li><span class="text-fuchsia-600">👗 服装店</span>：售卖精致的主角行走造型（如牛仔、术士、忍者、最终智慧皇冠）。</li>
+                            <li><span class="text-cyan-600">🔮 道具店</span>：售卖增加魔法伤害的晶片和极大提高收服率的甜香水。</li>
+                        </ul>
+                    </div>
+                `;
+            } else if (tabId === 'help') {
+                container.innerHTML = `
+                    <div class="space-y-3">
+                        <p class="font-bold text-violet-950 text-sm">💡 为什么设计这套冒险？学习痛点极速突破</p>
+                        
+                        <div class="p-2 bg-amber-50 border border-amber-200 rounded-lg">
+                            <p class="font-bold text-amber-900 text-xs">🚀 痛点一：做题很无聊，害怕错题和红叉叉？</p>
+                            <p class="text-slate-600 text-[11px] mt-1"><b>魔法净化机制帮到你：</b>在这里，算术绝不是枯燥的考卷，而是净化黑魔法魔咒、安抚调皮小动物的酷炫法术！即便解答错误，我们也绝不会惩罚你，而是温柔引导你将其收纳在“错题本”中当作小魔王去重新战胜！</p>
+                        </div>
+
+                        <div class="p-2 bg-blue-50 border border-blue-200 rounded-lg">
+                            <p class="font-bold text-blue-900 text-xs">🎯 痛点二：一刀切的题库，太难或者太简单？</p>
+                            <p class="text-slate-600 text-[11px] mt-1"><b>魔法测验自适应帮到你：</b>通过新入学的 6 道精选题评估系统，根据你的真实水准智能推荐最适合的魔法等级难度，让你始终在最舒服、最有趣的关卡区间中学习，也支持随时自由调整！</p>
+                        </div>
+
+                        <div class="p-2 bg-green-50 border border-green-200 rounded-lg">
+                            <p class="font-bold text-green-900 text-xs">🪙 痛点三：做完题没反馈，不知道学了有什么用？</p>
+                            <p class="text-slate-600 text-[11px] mt-1"><b>高频即时满足帮到你：</b>每一次动脑，答对后当场就会给敌人造成伤害；安抚成功便能获得“智慧币”酬劳和经验。用硬币可以在随机刷新的服装店买好看的衣服（牛仔、忍者、术士装等），在地图上改变行姿！</p>
+                        </div>
+
+                        <div class="p-2 bg-purple-50 border border-purple-200 rounded-lg">
+                            <p class="font-bold text-purple-900 text-xs">📓 痛点四：以前错过的题总是一错再错？</p>
+                            <p class="text-slate-600 text-[11px] mt-1"><b>错题本攻坚消除帮到你：</b>我们贴心记录下你每一个不小心犯错的魔咒。当你准备好时，随时打开它挑战那些公式，只要答对它们就会永久在光芒中消散！</p>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function executeAttackTurn() {
+            const myPoke = gameState.party[0];
+            const gradeBonusMultiplier = 1 + (gameState.player.grade - 1) * 0.12;
+            
+            const isCrit = Math.random() < 0.20;
+            const critMult = isCrit ? 1.5 : 1.0;
+            const boosterMult = tempDamageBoost ? 1.5 : 1.0; 
+
+            tempDamageBoost = false;
+            
+            const rawDmg = 12 + (myPoke.level * 3);
+            const totalDmg = Math.floor(rawDmg * gradeBonusMultiplier * critMult * boosterMult * (0.85 + Math.random() * 0.3));
+
+            activeEnemy.hp = Math.max(0, activeEnemy.hp - totalDmg);
+
+            sound.play('hit');
+            const enemySp = document.getElementById('enemy-sprite');
+            enemySp.classList.add('animate-shake');
+            setTimeout(() => enemySp.classList.remove('animate-shake'), 400);
+            showDamagePopup('enemy', totalDmg);
+
+            let textCrit = isCrit ? " <span class='text-red-600 font-extrabold'>[魔力共鸣，伤害激增！]</span>" : "";
+            let textBooster = boosterMult > 1.0 ? " <span class='text-amber-500 font-black'>[魔法增幅晶片加成！]</span>" : "";
+            
+            writeBattleLog(`✨ 答对了！【${myPoke.name}】 施展了 <span class="text-blue-600 font-bold">${myPoke.attackName}</span>！向对方注入了 <span class="text-red-600 font-bold">${totalDmg}</span> 点净化能量。${textCrit}${textBooster}`);
+
+            updateBattleStatusUI();
+
+            if (activeEnemy.hp <= 0) {
+                if (gameState.currentChapter === 3) {
+                    setTimeout(victoryBossMatch, 1200);
+                } else {
+                    setTimeout(victoryMatch, 1200);
+                }
+            } else {
+                setTimeout(enemyCounterAttackTurn, 1500);
+            }
+        }
+
+        function executeCatchAttempt() {
+            const enemyHpRatio = activeEnemy.hp / activeEnemy.maxHp;
+            const itemBoost = tempCatchBoost ? 1.8 : 1.0; 
+            
+            tempCatchBoost = false;
+
+            const catchChance = Math.max(0.1, 0.95 - (enemyHpRatio * 0.7)) * itemBoost;
+            const success = Math.random() < catchChance;
+
+            writeBattleLog(`<span class="text-yellow-600">🔴 你扔出了一颗友情球进行收服... </span>`);
+            sound.play('catch');
+
+            if (success) {
+                sound.play('victory');
+                writeBattleLog(`<span class="text-green-600 font-bold">✨ 叮咚！收服成功！【${activeEnemy.name}】开心地蹦了进来，决定和你并肩战斗！</span>`);
+                
+                let caughtPoke = {
+                    id: 'caught_' + Date.now(),
+                    name: activeEnemy.name,
+                    icon: activeEnemy.icon,
+                    type: activeEnemy.type,
+                    level: activeEnemy.level,
+                    hp: activeEnemy.hp,
+                    maxHp: activeEnemy.maxHp,
+                    exp: 0,
+                    maxExp: 100,
+                    attackName: activeEnemy.attackName
+                };
+
+                if (gameState.party.length < 6) {
+                    gameState.party.push(caughtPoke);
+                    showAlert("成功结识新伙伴！", `【${caughtPoke.name}】 已成功加入你当前的魔法小分队！`);
+                } else {
+                    gameState.box.push(caughtPoke);
+                    showAlert("背包满啦！", `由于小分队已满6只，【${caughtPoke.name}】 先回到了宿舍的魔法法阵中休息。`);
+                }
+
+                saveGame();
+                setTimeout(endBattleSession, 2200);
+            } else {
+                sound.play('wrong');
+                writeBattleLog(`<span class="text-slate-600 font-bold">❌ 哎呀！就差一点点！调皮的小动物挣脱了友情球！多净化它的混乱能量（降低狂躁HP）或者使用友情甜香水会更容易收服。</span>`);
+                setTimeout(enemyCounterAttackTurn, 1500);
+            }
+        }
+
+        function enemyCounterAttackTurn() {
+            if (activeEnemy.hp <= 0) return;
+
+            if (Math.random() < 0.3) {
+                const moves = ["想不通刚刚的魔咒算术，呆在了原地！", "混乱中动作慢了半拍！", "在一旁开心地转圈圈..."];
+                writeBattleLog(`<span class="text-emerald-600">🛡️ 【${activeEnemy.name}】 ${moves[Math.floor(Math.random() * moves.length)]}</span>`);
+                return;
+            }
+
+            const myPoke = gameState.party[0];
+            const enemyDmgBase = 6 + (activeEnemy.level * 2);
+            const totalDmg = Math.floor(enemyDmgBase * (0.8 + Math.random() * 0.4));
+
+            myPoke.hp = Math.max(0, myPoke.hp - totalDmg);
+
+            sound.play('hit');
+            const playerSp = document.getElementById('player-sprite');
+            playerSp.classList.add('animate-shake');
+            setTimeout(() => playerSp.classList.remove('animate-shake'), 400);
+            showDamagePopup('player', totalDmg);
+
+            writeBattleLog(`💥 【${activeEnemy.name}】 施放混乱光击！对你的 【${myPoke.name}】 造成了 <span class="text-red-600 font-bold">${totalDmg}</span> 点体力伤害。`);
+
+            updateBattleStatusUI();
+
+            if (myPoke.hp <= 0) {
+                writeBattleLog(`<span class="text-red-700 font-bold">💀 【${myPoke.name}】 已经没有战斗力，倒下了！</span>`);
+                
+                const nextHealthy = getFirstHealthyPokemon();
+                if (nextHealthy) {
+                    swapActivePokemon(gameState.party.indexOf(nextHealthy));
+                    writeBattleLog(`<span class="text-blue-600 font-bold">🔄 赶紧派出后备魔宠 【${nextHealthy.name}】 支援战斗！</span>`);
+                    updateBattleStatusUI();
+                } else {
+                    setTimeout(defeatMatch, 1500);
+                }
+            }
+        }
+
+        function showDamagePopup(target, dmg) {
+            const el = document.getElementById(`damage-${target}`);
+            el.innerText = `-${dmg}`;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 750);
+        }
+
+        function fleeBattle() {
+            sound.play('click');
+            if (Math.random() < 0.75) {
+                showAlert("安全避开", "你悄悄地溜走了，小动物并没有追过来。");
+                endBattleSession();
+            } else {
+                sound.play('wrong');
+                writeBattleLog(`<span class="text-red-500">🏃 避开失败！调皮的小动物拦在面前，想让你帮它解开算术题！</span>`);
+                setTimeout(enemyCounterAttackTurn, 1300);
+            }
+        }
+
+        function victoryMatch() {
+            sound.play('victory');
+            const expReward = Math.floor(30 + (activeEnemy.level * 10));
+            
+            const coinsEarned = Math.floor(15 + Math.random() * 16);
+            gameState.player.coins += coinsEarned;
+            gameState.player.wins += 1;
+
+            if (gameState.currentChapter === 1) {
+                gameState.questProgress += 1;
+            }
+            
+            gameState.party.forEach(poke => {
+                if (poke.hp > 0) {
+                    poke.exp += expReward;
+                    if (poke.exp >= poke.maxExp) {
+                        sound.play('levelUp');
+                        poke.level += 1;
+                        poke.exp -= poke.maxExp;
+                        poke.maxHp += 12;
+                        poke.hp = poke.maxHp;
+                        poke.maxExp = 100 + (poke.level * 15);
+                        writeBattleLog(`<span class="text-yellow-500 font-bold">✨ 【${poke.name}】 升级啦！目前等级: Lv.${poke.level}！</span>`);
+                    }
+                }
+            });
+
+            // Every time combat ends, scatter shops randomly to simulate shop shuffling/spawning! (商店定时/每次战斗后在地图空地随机刷新)
+            scatterDynamicShops();
+
+            saveGame();
+            showAlert("净化成功！", `你用聪明的计算驱散了小萌宠身上的混乱魔咒！\n获得经验值 +${expReward}\n获得 🪙 智慧币 +${coinsEarned}！\n\n(提示: 森林里的魔法商店已经在新坐标重新刷新啦！)`);
+            checkQuestProgression(); 
+            endBattleSession();
+        }
+
+        function victoryBossMatch() {
+            sound.play('victory');
+            gameState.isGameBeaten = true;
+            gameState.questProgress = 1;
+            
+            const bossCoins = 200; 
+            gameState.player.coins += bossCoins;
+
+            saveGame();
+
+            showAlert(
+                "👑 学院的凯旋！", 
+                `恭喜你，【${gameState.player.name}】！你用完美无瑕的魔法算术解开了超强封印，守护圣兽终于清醒过来，温柔地垂下头。\n\n你从它的颈项上取下了闪闪发光的【智慧皇冠】！并获得了 🪙 ${bossCoins} 智慧币奖励！\n\n智慧的流光溢彩重新温暖了整个魔法学院与王国，小萌宠们重归和平安宁。\n\n你成为了最伟大的【魔法战士】！快去避难小屋那里的服装店👗购买专属的【智慧勇士皇冠皮肤】穿戴上吧！`
+            );
+            endBattleSession();
+        }
+
+        function defeatMatch() {
+            sound.play('defeat');
+            showAlert("战斗失败", "你的守护魔宠太疲惫了。别灰心！智慧院长及时赶来救援，把你带回了避难小屋🏥。");
+            
+            gameState.party.forEach(poke => {
+                poke.hp = poke.maxHp;
+            });
+            gameState.player.mapX = 3;
+            gameState.player.mapY = 15;
+
+            saveGame();
+            endBattleSession();
+        }
+
+        // Return adventure
+        function endBattleSession() {
+            activeEnemy = null;
+            enterAdventure();
+        }
+
+        // --- MATH EQUATIONS GENERATOR (6年级科学简化与应用题化) ---
+        function generateMathQuestion(grade) {
+            let num1, num2, num3, question, answer, options;
+            switch(grade) {
+                case 1:
+                    num1 = Math.floor(Math.random() * 8) + 2;
+                    num2 = Math.floor(Math.random() * (num1 - 1)) + 1;
+                    if (Math.random() > 0.5) {
+                        question = `${num1} + ${num2}`;
+                        answer = num1 + num2;
+                    } else {
+                        question = `${num1} - ${num2}`;
+                        answer = num1 - num2;
+                    }
+                    break;
+                case 2:
+                    if (Math.random() > 0.4) {
+                        num1 = Math.floor(Math.random() * 50) + 10;
+                        num2 = Math.floor(Math.random() * 40) + 10;
+                        if (Math.random() > 0.5) {
+                            question = `${num1} + ${num2}`;
+                            answer = num1 + num2;
+                        } else {
+                            if (num1 < num2) { let t = num1; num1 = num2; num2 = t; }
+                            question = `${num1} - ${num2}`;
+                            answer = num1 - num2;
+                        }
+                    } else {
+                        num1 = Math.floor(Math.random() * 8) + 2;
+                        num2 = Math.floor(Math.random() * 8) + 2;
+                        question = `${num1} × ${num2}`;
+                        answer = num1 * num2;
+                    }
+                    break;
+                case 3:
+                    let r3 = Math.floor(Math.random() * 3);
+                    if (r3 === 0) {
+                        num1 = Math.floor(Math.random() * 300) + 100;
+                        num2 = Math.floor(Math.random() * 200) + 50;
+                        question = `${num1} - ${num2}`;
+                        answer = num1 - num2;
+                    } else if (r3 === 1) {
+                        num1 = Math.floor(Math.random() * 25) + 6;
+                        num2 = Math.floor(Math.random() * 7) + 3;
+                        question = `${num1} × ${num2}`;
+                        answer = num1 * num2;
+                    } else {
+                        num2 = Math.floor(Math.random() * 7) + 3;
+                        num1 = num2 * (Math.floor(Math.random() * 12) + 3);
+                        question = `${num1} ÷ ${num2}`;
+                        answer = num1 / num2;
+                    }
+                    break;
+                case 4:
+                    let r4 = Math.floor(Math.random() * 3);
+                    if (r4 === 0) {
+                        num1 = Math.floor(Math.random() * 12) + 6;
+                        num2 = Math.floor(Math.random() * 8) + 4;
+                        num3 = Math.floor(Math.random() * 80) + 15;
+                        question = `${num1} × ${num2} + ${num3}`;
+                        answer = (num1 * num2) + num3;
+                    } else if (r4 === 1) {
+                        num1 = Math.floor(Math.random() * 20) + 11;
+                        num2 = Math.floor(Math.random() * 14) + 11;
+                        question = `${num1} × ${num2}`;
+                        answer = num1 * num2;
+                    } else {
+                        num2 = Math.floor(Math.random() * 15) + 11;
+                        num1 = num2 * (Math.floor(Math.random() * 10) + 6);
+                        question = `${num1} ÷ ${num2}`;
+                        answer = num1 / num2;
+                    }
+                    break;
+                case 5:
+                    if (Math.random() > 0.5) {
+                        let x = Math.floor(Math.random() * 8) + 3;
+                        let a = Math.floor(Math.random() * 4) + 2;
+                        let b = Math.floor(Math.random() * 15) + 5;
+                        let c = a * x + b;
+                        question = `解简易方程 ${a}x + ${b} = ${c}，求 x`;
+                        answer = x;
+                    } else {
+                        num1 = (Math.floor(Math.random() * 40) + 10) / 10;
+                        num2 = Math.floor(Math.random() * 6) + 3;
+                        question = `${num1} × ${num2}`;
+                        answer = parseFloat((num1 * num2).toFixed(1));
+                    }
+                    break;
+                case 6:
+                    // 6年级：趣味计算与极简应用题 (Simplified, healthy math)
+                    let r6 = Math.floor(Math.random() * 3);
+                    if (r6 === 0) {
+                        // Fraction simple word problem (应用题)
+                        let appleTotal = [12, 18, 24, 30][Math.floor(Math.random() * 4)];
+                        question = `小精灵采了${appleTotal}个苹果，送给松鼠1/3，还剩多少个苹果？`;
+                        answer = appleTotal - (appleTotal / 3);
+                    } else if (r6 === 1) {
+                        // Area of circle with PI=3 (极简几何)
+                        let r = Math.floor(Math.random() * 4) + 2; // radius 2 to 5
+                        question = `求半径为 ${r} 米的圆形花坛的面积 (π取3)`;
+                        answer = r * r * 3;
+                    } else {
+                        // Math logic
+                        num1 = Math.floor(Math.random() * 15) + 10;
+                        num2 = Math.floor(Math.random() * 4) + 2;
+                        num3 = Math.floor(Math.random() * 20) + 10;
+                        question = `计算： ${num1} × ${num2} - ${num3}`;
+                        answer = (num1 * num2) - num3;
+                    }
+                    break;
+            }
+
+            options = generateUniqueOptions(answer, grade);
+
+            return {
+                text: question,
+                answer: answer,
+                options: options
+            };
+        }
+
+        function generateUniqueOptions(correct, grade) {
+            let set = new Set();
+            set.add(correct);
+            while(set.size < 4) {
+                let offset;
+                if (Number.isInteger(correct)) {
+                    offset = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 4) + 1);
+                    if (grade >= 4) {
+                        offset = (Math.random() > 0.5 ? 1 : -1) * (Math.floor(Math.random() * 8) + 1);
+                    }
+                    set.add(correct + offset);
+                } else {
+                    offset = (Math.random() > 0.5 ? 1 : -1) * ((Math.floor(Math.random() * 3) + 1) / 10);
+                    set.add(parseFloat((correct + offset).toFixed(1)));
+                }
+            }
+            return Array.from(set).sort(() => Math.random() - 0.5);
+        }
+
+        // --- SIDE PANEL & TEAM LOGIC ---
+        function updatePartyPanel() {
+            document.getElementById('panel-difficulty-text').innerText = `${gameState.player.grade} 年级`;
+            document.getElementById('panel-wins-count').innerText = gameState.player.wins;
+
+            const partyList = document.getElementById('party-list');
+            partyList.innerHTML = "";
+
+            gameState.party.forEach((poke, index) => {
+                const isActive = index === 0;
+                const hpPct = (poke.hp / poke.maxHp) * 100;
+                
+                let hpColor = "bg-green-500";
+                if (hpPct <= 20) hpColor = "bg-red-500";
+                else if (hpPct <= 50) hpColor = "bg-yellow-500";
+
+                const partyItem = document.createElement('div');
+                partyItem.className = `flex items-center space-x-3 p-2 rounded-xl border-2 transition-all ${
+                    isActive ? 'border-yellow-400 bg-slate-800' : 'border-slate-700 hover:bg-slate-800 cursor-pointer'
+                }`;
+
+                if (!isActive) {
+                    partyItem.onclick = () => {
+                        swapActivePokemon(index);
+                    };
+                }
+
+                partyItem.innerHTML = `
+                    <div class="text-3xl p-1 bg-slate-700 rounded-lg relative">
+                        ${poke.icon}
+                        ${isActive ? '<span class="absolute -top-1 -right-1 text-[8px] bg-yellow-400 text-black px-1 rounded-full font-bold">首发</span>' : ''}
+                    </div>
+                    <div class="flex-grow text-xs">
+                        <div class="flex justify-between font-bold">
+                            <span>${poke.name}</span>
+                            <span class="text-[10px] text-gray-400">Lv.${poke.level}</span>
+                        </div>
+                        <div class="w-full bg-slate-700 h-1.5 rounded-full overflow-hidden mt-1 relative">
+                            <div class="${hpColor} h-full" style="width: ${hpPct}%"></div>
+                        </div>
+                        <div class="flex justify-between mt-1 text-[9px] text-gray-400">
+                            <span>体力: ${poke.hp}/${poke.maxHp}</span>
+                            <span>EXP: ${poke.exp}/${poke.maxExp}</span>
+                        </div>
+                    </div>
+                `;
+                partyList.appendChild(partyItem);
+            });
+        }
+
+        function swapActivePokemon(index) {
+            if (gameState.party[index].hp <= 0) {
+                showAlert("无法派遣", `【${gameState.party[index].name}】 已经失去战斗体力，请前去就近的中心恢复！`);
+                return;
+            }
+
+            const temp = gameState.party[0];
+            gameState.party[0] = gameState.party[index];
+            gameState.party[index] = temp;
+
+            sound.play('levelUp');
+            saveGame();
+            updatePartyPanel();
+
+            const battleScreen = document.getElementById('screen-battle');
+            if (!battleScreen.classList.contains('hidden') && activeEnemy) {
+                writeBattleLog(`<span class="text-blue-500 font-bold">🔄 你派出了首发魔宠 【${gameState.party[0].name}】！</span>`);
+                updateBattleStatusUI();
+                setTimeout(enemyCounterAttackTurn, 1000);
+            }
+        }
+
+        function openPartyMenu() {
+            showAlert("我的伙伴队伍", `你当前一共结识了 ${gameState.party.length} 只守护萌宠。排在队伍第 1 位的伙伴会优先替你上场哦！在右侧栏可以点击它们随意切换。`);
+        }
+
+        // --- BATTLE-TIME BAG CONTROLLER ---
+        function openBattleItemBag() {
+            sound.play('click');
+            document.getElementById('battle-hud-default').classList.add('hidden');
+            document.getElementById('battle-hud-items').classList.remove('hidden');
+
+            const listContainer = document.getElementById('battle-items-list');
+            listContainer.innerHTML = "";
+
+            const itemsList = [
+                { id: 'apple', name: "大苹果🍏", desc: "回复50体力" },
+                { id: 'banana', name: "金香蕉🍌", desc: "回复100体力" },
+                { id: 'strawberry', name: "草莓糖🍓", desc: "完全回满体力" },
+                { id: 'booster', name: "增幅晶片🔮", desc: "下回合算术伤害+50%" },
+                { id: 'perfume', name: "收服香水🌸", desc: "下次友情收服率+80%" }
+            ];
+
+            let hasAnyItem = false;
+
+            itemsList.forEach(item => {
+                const qty = gameState.inventory[item.id] || 0;
+                if (qty > 0) {
+                    hasAnyItem = true;
+                    const btn = document.createElement('button');
+                    btn.className = "bg-slate-800 hover:bg-slate-700 p-1.5 rounded flex justify-between items-center text-white border border-slate-600 active:translate-y-0.5 transition-all";
+                    btn.onclick = () => useItemInBattle(item.id, item.name);
+                    btn.innerHTML = `
+                        <div class="text-left">
+                            <span class="font-bold text-yellow-300 text-[10px]">${item.name}</span>
+                            <div class="text-[7.5px] text-slate-400">${item.desc}</div>
+                        </div>
+                        <span class="bg-yellow-500 text-black px-1 py-0.5 rounded font-black text-[9px]">x${qty}</span>
+                    `;
+                    listContainer.appendChild(btn);
+                }
+            });
+
+            if (!hasAnyItem) {
+                listContainer.innerHTML = `<div class="col-span-2 text-center text-slate-500 py-3 text-[10px]">口袋里空空如也，平时走动在地图上寻找菜市场采购吧！</div>`;
+            }
+        }
+
+        function closeBattleItemBag() {
+            sound.play('click');
+            document.getElementById('battle-hud-items').classList.add('hidden');
+            document.getElementById('battle-hud-default').classList.remove('hidden');
+        }
+
+        function useItemInBattle(itemId, itemName) {
+            if (!gameState.inventory[itemId] || gameState.inventory[itemId] <= 0) return;
+
+            sound.play('correct');
+            gameState.inventory[itemId]--;
+            closeBattleItemBag();
+
+            const myPoke = gameState.party[0];
+
+            if (itemId === 'apple') {
+                myPoke.hp = Math.min(myPoke.maxHp, myPoke.hp + 50);
+                writeBattleLog(`🍏 【${gameState.player.name}】 投喂了大苹果！【${myPoke.name}】体能恢复了 50 点！`);
+            } else if (itemId === 'banana') {
+                myPoke.hp = Math.min(myPoke.maxHp, myPoke.hp + 100);
+                writeBattleLog(`🍌 【${gameState.player.name}】 给出了金香蕉！【${myPoke.name}】体能恢复了 100 点！`);
+            } else if (itemId === 'strawberry') {
+                myPoke.hp = myPoke.maxHp;
+                writeBattleLog(`🍓 【${gameState.player.name}】 投喂了爱心草莓糖！魔法流淌，【${myPoke.name}】体能瞬间全部回满！`);
+            } else if (itemId === 'booster') {
+                tempDamageBoost = true;
+                writeBattleLog(`🔮 激活了【算术增幅器】！芯片电光缭绕，下一次净化射线造成的伤害将获得额外 50% 增幅！`);
+            } else if (itemId === 'perfume') {
+                tempCatchBoost = true;
+                writeBattleLog(`🌸 喷洒了【友情甜香水】！小动物在香气中对你极为亲近，下次友情收服率提升 80%！`);
+            }
+
+            updateBattleStatusUI();
+            updatePartyPanel();
+
+            setTimeout(enemyCounterAttackTurn, 1400);
+        }
+    </script>
+</body>
+</html>
